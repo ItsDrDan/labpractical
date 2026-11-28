@@ -3375,6 +3375,8 @@ function renderBench() {
   if (sf) { sf.querySelector('.sim-shield').onclick = () => sf.classList.add('live'); sf.querySelector('.sim-release').onclick = () => sf.classList.remove('live'); sf.addEventListener('mouseleave', () => sf.classList.remove('live')); }
   paintIcons($('simArea'));
 }
+// question codes for the class report: the first check's outcome on each PhET task this visit (1 wrong value, 2 sig figs/units only), sent with the solve
+const PH_FIRST = {};
 function checkTask(i) {
   const s = PHET.find(x => x.id === state.sim), t = s.tasks[i], box = $('simArea').querySelector(`.task[data-task="${i}"]`);
   const vals = readParts(box, t.parts), res = gradeAll(t.parts, vals, false), fb = box.querySelector('.feedback');
@@ -3383,8 +3385,8 @@ function checkTask(i) {
   if (res.every(r => r.ok)) {
     const first = !P.benchDone[s.id + i]; P.benchDone[s.id + i] = 1; if (first) P.xp += 10;
     fb.className = 'feedback good'; fb.innerHTML = `${tock('correct', 'fb-tock')}<b>Got it!</b>${first ? ' <span class="xp-pop">+10 XP</span>' : ''}<div class="sol">${t.sol}</div>`; box.classList.add('done');
-    try { window.ddTrack && window.ddTrack({ game: 'labpractical', course: '3A', mode: 'PhET Bench', topic: `PhET ${s.title} · task ${i + 1}`, correct: true }); } catch (e) {}
-  } else { fb.className = 'feedback bad'; fb.innerHTML = tock('oops', 'fb-tock') + 'Not quite. Look at the sim again and fix the red part.'; }
+    try { const p0 = PH_FIRST[s.id + i]; delete PH_FIRST[s.id + i]; window.ddTrack && window.ddTrack({ game: 'labpractical', course: '3A', mode: 'PhET Bench', topic: `PhET ${s.title} · task ${i + 1}`, correct: true, item: `phet.${s.id}.t${i + 1}`, pick: p0 || 0, key: 0, ver: 'out1' }); } catch (e) {}
+  } else { try { if (PH_FIRST[s.id + i] == null) { const bad = res.find(r => !r.ok); PH_FIRST[s.id + i] = bad && bad.valueOk ? 2 : 1; } } catch (e) {} fb.className = 'feedback bad'; fb.innerHTML = tock('oops', 'fb-tock') + 'Not quite. Look at the sim again and fix the red part.'; }
   renderStats(); save(); checkAch();
   const card = $('simGrid').querySelector(`[data-sim="${s.id}"] .sc-status`); if (card) { const d = s.tasks.filter((x, k) => P.benchDone[s.id + k]).length; card.textContent = `${d}/${s.tasks.length} tasks done`; card.classList.toggle('done', d === s.tasks.length); }
 }
@@ -4136,6 +4138,8 @@ function vlSteps() {
   const sh = $('vlShow'); if (sh) sh.onclick = () => vlCheck(true);
   const now = $('vlNow'); if (now) now.querySelectorAll('input').forEach(inp => inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); vlCheck(false); } }));
 }
+// question code for the class report: vlab.<bench>.<step title slug> (a slug, not the step number, so adding a step never shifts the codes)
+const vlItem = (b, st) => { const pre = `vlab.${b.id}.`; return pre + String(st.title || '').toLowerCase().replace(/<[^>]*>/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, Math.max(4, 40 - pre.length)).replace(/-$/, ''); };
 function vlCheck(reveal) {
   const b = VL.bench, st = b.steps[VL.step], box = $('vlNow'), parts = VL.parts, fb = $('vlFb');
   const vals = readParts(box, parts), res = gradeAll(parts, vals, false);
@@ -4153,8 +4157,9 @@ function vlCheck(reveal) {
     paintIcons(fb);
     $('vlNext').onclick = () => { VL.step++; VL.tries = 0; vlScene(); if (VL.step >= b.steps.length || b.steps.slice(VL.step).every(x => x.skip && x.skip(VL.s))) vlFinish(); vlSteps(); };
     box.querySelectorAll('input,.opt').forEach(x => (x.disabled = true)); const c = $('vlCheck'); if (c) c.remove(); const sh = $('vlShow'); if (sh) sh.remove();
-    try { window.ddTrack && window.ddTrack({ game: 'labpractical', course: '3A', mode: 'Virtual Lab', topic: `${b.title} · ${st.title}`, correct: ok }); } catch (e) {}
+    try { window.ddTrack && window.ddTrack({ game: 'labpractical', course: '3A', mode: 'Virtual Lab', topic: `${b.title} · ${st.title}`, correct: ok, item: vlItem(b, st), pick: VL.tries === 0 ? (ok ? 0 : 3) : (VL.slip0 || 1), key: 0, ver: 'out1' }); } catch (e) {}
   } else {
+    try { if (VL.tries === 0) { const bad = res.find(r => !r.ok); VL.slip0 = bad && bad.valueOk ? 2 : 1; } } catch (e) {}
     VL.tries++; P.tried++; P.streak = 0;
     fb.className = 'feedback bad'; fb.style.display = 'block'; fb.innerHTML = 'Not quite. Fix the red part and check again.';
     if (!$('vlShow')) $('vlCheck').insertAdjacentHTML('afterend', '<button type="button" class="btn" id="vlShow">Show answer</button>'), ($('vlShow').onclick = () => vlCheck(true));
