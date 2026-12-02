@@ -35,8 +35,17 @@ window.SR_CLASSES = {
    labs: [] means they check their own labs on setup.html. */
 window.SR_EXTRA_PROFS = [
   { key: 'lacey', name: 'Professor Lacey', term: '', sections: [], syllabus: '', labs: [] },
-  { key: 'gruet', name: 'Professor Gruet', term: '', sections: [], syllabus: '', labs: [] }
+  { key: 'gruet', name: 'Professor Gruet', term: '', sections: [], syllabus: '', labs: [] },
+  { key: 'kawagoe', name: 'Professor Kawagoe', term: '', sections: [], syllabus: '', labs: [] },
+  { key: 'corsepius', name: 'Professor Corsepius', term: '', sections: [], syllabus: '', labs: [] },
+  { key: 'xiong', name: 'Professor Xiong', term: '', sections: [], syllabus: '', labs: [] },
+  { key: 'aloia', name: 'Professor Aloia', term: '', sections: [], syllabus: '', labs: [] },
+  { key: 'cherry', name: 'Professor Cherry', term: '', sections: [], syllabus: '', labs: [] }
 ];
+/* Each key is also that professor's class code in the Chemistry Professor Hub (games/stats.html): a ?prof= or ?sec= link
+   tags the student's answers with it, the same as ?class=<key>. Dr. Dan's code is drdan. Keys are at most 12 letters.
+   alias: other spellings a link may use. */
+window.SR_PROF_ALIASES = { mishube: 'mushibe', kwasniewski: 'drdan', dan: 'drdan' };
 (function () { var c = window.SR_CLASSES, have = {}; c.profs.forEach(function (p) { have[p.key] = 1; });
   (window.SR_EXTRA_PROFS || []).forEach(function (p) { if (!have[p.key]) c.profs.push(p); }); })();
 

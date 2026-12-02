@@ -32,6 +32,7 @@ Beginner level shows answer choices. Intermediate and above are typed, with no m
 - **Hints:** every question has a hint. On calculations a second tap shows the setup with the results hidden, so the student still does the arithmetic and rounding.
 - **Solid types:** each lab tile shows how many of its question types are solid (latest try right the first time, no hint). Practice picks types that aren't solid yet more often.
 - **Embedding one lab:** inside an iframe (for example a textbook page), a link like `?mode=vlab&labs=1a` or `?mode=bench&labs=8a` skips the intro and the mode cards and shows that lab's cards at the top. Opened directly, the same link shows the full game. Add `&embed=1` to preview the embedded look in a normal tab.
+- **Your students in the Chemistry Professor Hub:** the link from the setup page (`?prof=yourlastname`) also tags your students' answers with your last name, so you can pick yourself in the hub's Instructor menu (https://itsdrdan.github.io/games/stats.html).
 - **Privacy:** progress stays on the student's device. The game sends only anonymous practice stats (topic and right or wrong; no names, IDs or typed answers). Browsers set to Do Not Track send nothing.
 
 ## Feedback

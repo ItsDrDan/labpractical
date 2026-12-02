@@ -2977,7 +2977,7 @@ const SECTIONS = [
 // Other professors' lab lists from their public Simple Syllabus syllabi (classes.js). Links: ?prof=uvarov or ?sec=25790.
 const OTHER = ((window.SR_CLASSES || {}).profs || []).filter(x => x && x.key && Array.isArray(x.labs));
 const LAB_EXTRA = Object.fromEntries((window.SR_LAB_NAMES || []).filter(x => !x[2]).map(x => [x[0], x[1]]));
-const otherBy = v => { v = String(v || '').toLowerCase().replace(/^(professor|prof\.?|dr\.?)\s+/, '').trim(); return v ? OTHER.find(x => x.key === v || x.name.toLowerCase().endsWith(' ' + v)) : null; };
+const otherBy = v => { v = String(v || '').toLowerCase().replace(/^(professor|prof\.?|dr\.?)\s+/, '').trim(); v = (window.SR_PROF_ALIASES || {})[v] || v; return v ? OTHER.find(x => x.key === v || x.name.toLowerCase().endsWith(' ' + v)) : null; };
 const cleanName = v => { v = String(v || '').replace(/[<>"]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40); if (!v) return ''; return /\s/.test(v) || /[A-Z]/.test(v) ? v : 'Professor ' + v.charAt(0).toUpperCase() + v.slice(1); };
 const missingLabs = ids => (ids || []).filter(id => !labById(id)).map(id => `Exp ${id} ${LAB_EXTRA[id] || ''}`.trim());
 const RANKS = [[0, 'Lab Rookie'], [60, 'Goggles On'], [150, 'Meniscus Reader'], [300, 'Data Cruncher'], [500, 'Station Pro'], [800, 'Practical Ace'], [1200, 'Lab Legend']];
@@ -4501,6 +4501,10 @@ function init() {
   // a NEW ?labs=dan link wins over an older saved choice; reopening the same link keeps what the student picked since
   else if (['dan', 'class', 'current', 'fcc'].includes(ls)) P.labPick = { kind: 'dan' };
   if (ls || sec || profRaw) P.linkSig = [ls, sec, profRaw].join('|');
+  // a professor's link also tags this device's answers with their class code for the Chemistry Professor Hub (track.js reads it
+  // when it sends); a ?class= in the same link wins, and track.js handles that one itself
+  const hubTag = profHit ? profHit.key : secOther ? secOther.key : (secHit || /^(dan|dr\.? ?dan|kwasniewski)$/i.test(profRaw)) ? 'drdan' : '';
+  if (hubTag && !sp.get('class') && /^[a-z0-9_-]{2,12}$/.test(hubTag)) { try { localStorage.setItem('ddInst', hubTag); } catch (e) {} }
   window.ddProfessor = profOf() || (profRaw ? cleanName(profRaw) : '');
   save();
   state.sel = new Set((P.sel || []).filter(id => labSet().includes(id)));
