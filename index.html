@@ -222,7 +222,7 @@ dialog{border:0;border-radius:18px;box-shadow:0 24px 80px #14173855;padding:0;wi
 
 /* ---------- Virtual Lab ---------- */
 .mock-hands{margin:10px 0 14px}.mock-hands .vl-st svg{max-height:380px;margin:0 auto}#vlTit svg{max-height:480px;margin:0 auto}
-.vl-row.rev{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}@media(max-width:560px){.vl-row.rev{grid-template-columns:1fr}}
+.vl-row.rev{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}@media(max-width:560px){.vl-row.rev{grid-template-columns:minmax(0,1fr)}}
 .vl-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 4px 2px}.vl-ctl .btn{min-height:44px;touch-action:none;user-select:none;-webkit-user-select:none}.vl-ctl small{font-weight:600;opacity:.75}
 .vl-count{font-weight:700;margin-right:auto}.vl-zoom svg{max-width:340px;margin:0 auto}
 #vlLewis .lw-hit{cursor:pointer;outline:none}#vlLewis .lw-hit:hover circle,#vlLewis .lw-hit:focus circle{stroke:var(--accent)}#vlLewis .lw-hit:focus-visible line[stroke=transparent]{stroke:#4b57d126}#vlLewis.locked{pointer-events:none}
@@ -231,7 +231,7 @@ dialog{border:0;border-radius:18px;box-shadow:0 24px 80px #14173855;padding:0;wi
 .vl-score{display:grid;gap:2px;padding:10px 12px;border-radius:12px;margin:4px 0 10px;font-size:.92rem}.vl-score b:first-child{font-size:1.15rem}.vl-score.gold{background:#fff4c2;border:1px solid #e6c34a}.vl-score.silver{background:#eef1f6;border:1px solid #b9c2d3}.vl-score.bronze{background:#fbe6d6;border:1px solid #d9a47a}
 .vl-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .vl-wrap{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;align-items:start}
-@media(max-width:900px){.vl-wrap{grid-template-columns:1fr}}
+@media(max-width:900px){.vl-wrap{grid-template-columns:minmax(0,1fr)}}
 .vl-scene{background:linear-gradient(#fbfbfe,#eef1fa);border:1px solid var(--line);border-radius:16px;padding:10px}
 .vl-shelf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:74px;padding:6px;background:repeating-linear-gradient(90deg,#f6efe2 0 40px,#f2e9d8 40px 80px);border:2px solid #e2d3b6;border-radius:12px;margin-bottom:10px}
 .vl-shelf.many .vl-item{width:78px}.vl-shelf.many .vl-item svg{width:38px;height:44px}
@@ -242,7 +242,7 @@ dialog{border:0;border-radius:18px;box-shadow:0 24px 80px #14173855;padding:0;wi
 .vl-item:disabled{opacity:.35;cursor:not-allowed}
 .vl-hint{font-size:.85rem;color:var(--muted);font-weight:700;padding:0 6px}
 .vl-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:10px}
-@media(max-width:560px){.vl-row{grid-template-columns:1fr}}
+@media(max-width:560px){.vl-row{grid-template-columns:minmax(0,1fr)}}
 .vl-st{position:relative;background:#fff;border:2px dashed #cdd3ee;border-radius:14px;padding:6px;min-height:120px;transition:border-color .15s,background .15s}
 .vl-st.ready{border-color:#9fb0ff}.vl-st.over{border-color:var(--accent);background:#f3f4ff}
 .vl-st-label{font-size:.8rem;font-weight:800;color:#656c83;padding:2px 4px}
@@ -4505,6 +4505,15 @@ function init() {
   bind(); renderLabset(); renderStats(); renderRef();
   const m = (sp.get('mode') || '').toLowerCase();
   setMode(['mock', 'practice', 'bench', 'vlab'].includes(m) ? m : ['mock', 'practice', 'bench', 'vlab'].includes(P.mode) ? P.mode : 'mock');
+  // ?q=<question code> (from the Chemistry Professor Hub): open that exact station. 12a.fromPH → Practice on that question type,
+  // vlab.ph.calculate → that Virtual Lab bench, phet.<sim>.t2 → that PhET sim. Unknown codes leave the page as it was.
+  const qc = (sp.get('q') || '').trim();
+  if (qc) try {
+    const mv = /^vlab\.([a-z0-9]+)\./.exec(qc), mp = /^phet\.([^.]+)\.t\d+$/.exec(qc), mk = /^(\d{1,2}[a-z])\.([A-Za-z0-9_]+)$/.exec(qc);
+    if (mv && VBENCH.some(b => b.id === mv[1])) { setMode('vlab'); vlStart(mv[1]); }
+    else if (mp && PHET.some(x => x.id === mp[1])) { state.sim = mp[1]; setMode('bench'); }
+    else if (mk && labById(mk[1]) && labById(mk[1]).K[mk[2]]) { state.sel = new Set([mk[1]]); state.q = null; setMode('practice'); nextQ({ lab: mk[1], kind: mk[2], wait: 0 }); }
+  } catch (e) {}
   // embedded in a textbook page with one lab chosen (?mode=bench|vlab&labs=..): skip the intro and mode cards so the lab cards are on top
   let inFrame = false; try { inFrame = window.self !== window.top; } catch (e) { inFrame = true; }
   if ((inFrame || sp.get('embed') === '1') && ['bench', 'vlab'].includes(m) && linkLabs.length) document.body.classList.add('lab-embed');
