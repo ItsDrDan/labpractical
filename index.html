@@ -4487,6 +4487,10 @@ function init() {
   const secOther = sec && !secHit ? OTHER.find(x => (x.sections || []).includes(sec)) : null;
   const profRaw = (sp.get('prof') || sp.get('professor') || '').trim(), profHit = otherBy(profRaw);
   const linkLabs = [...new Set(ls.split(/[\s,;]+/).map(x => x.replace(/^exp/, '')).filter(x => /^\d{1,2}[a-z]$/.test(x)))];
+  // a ?q= link opens one station for a look: keep the labs this device had picked and put them back on the next ordinary visit
+  const qLink = !!(sp.get('q') || '').trim();
+  if (qLink) { if (!P.labPrev) P.labPrev = { labPick: P.labPick || null, linkSig: P.linkSig || null }; }
+  else if (P.labPrev) { P.labPick = P.labPrev.labPick || undefined; P.linkSig = P.labPrev.linkSig || undefined; delete P.labPrev; }
   const sig = [ls, sec, profRaw].join('|'), newLink = !P.labPick || P.linkSig !== sig;
   if (!newLink) {}
   else if (linkLabs.length) P.labPick = { kind: 'link', labs: linkLabs, prof: profHit ? profHit.name : /^(dan|dr\.? ?dan|kwasniewski)$/i.test(profRaw) ? 'Dr. Dan' : cleanName(profRaw) };
