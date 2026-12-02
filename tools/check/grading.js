@@ -110,6 +110,22 @@ many('0a', 'buret', 60, q => { const p = q.parts[0], v = p.v, up = 2 * Math.floo
 many('3a', 'energy', 30, q => { const p = q.parts[0]; return G(p, String(p.v * 1e-9)).ok || !/nm to m/.test(G(p, String(p.v * 1e-9)).note || '') ? 'photon energy without nm→m: no conversion note' : ''; });
 many('8a', 'idea', 40, q => (!q.hint || /gas collection tube/.test(q.hint) && !/vapor pressure/.test(q.prompt) ? `gas lab idea has the wrong hint: ${strip(q.prompt).slice(0, 40)}` : ''));
 
+// 10) Professor Hub review (Dec 2026): Exp 10a looked 94-100% missed
+if (X.RX && X.obsKw && X.eqPart && X.slipOf) {
+  const rxOf = k => X.RX.find(x => x.r.join('+') === k), obs = (k, t) => X.gradePart(Object.assign({ type: 'choice', options: ['x'], ok: 0 }, X.obsKw(rxOf(k))), 'T:' + t, '', false).ok;
+  want('"bubbling" is a gas observation', obs('Na2CO3(aq)+HCl(aq)', 'bubbling'), true);
+  want('"it bubbled" is a gas observation', obs('Zn(s)+HCl(aq)', 'it bubbled'), true);
+  want('"bubbling" is not a precipitate', obs('BaCl2(aq)+Na2SO4(aq)', 'bubbling'), false);
+  const eq = X.eqPart(rxOf('BaCl2(aq)+Na2SO4(aq)'));
+  want('"(aq.)" phases accepted', ok(eq, 'BaCl2(aq.) + Na2SO4(aq.) -> BaSO4(s.) + 2NaCl(aq.)'), true);
+  want('"yields" arrow accepted', ok(eq, 'BaCl2(aq) + Na2SO4(aq) yields BaSO4(s) + 2NaCl(aq)'), true);
+  const why = v => X.slipOf([eq], [X.gradePart(eq, v, '', false)]);
+  want('miss reason: wrong products', why('BaCl2(aq) + Na2SO4(aq) -> BaS(s) + Na2ClO4(aq)'), 'products');
+  want('miss reason: not balanced', why('BaCl2(aq) + Na2SO4(aq) -> BaSO4(s) + NaCl(aq)'), 'unbalanced');
+  want('miss reason: phases', why('BaCl2(aq) + Na2SO4(aq) -> BaSO4(aq) + 2NaCl(aq)'), 'states');
+  want('miss reason: no phases', why('BaCl2 + Na2SO4 -> BaSO4 + 2NaCl'), 'states');
+}
+
 console.log(`${n} grading and content checks run.`);
 if (fails.length) { console.log(`${fails.length} problem(s):\n` + [...new Set(fails)].join('\n')); process.exit(1); }
 console.log('All grading checks passed.');

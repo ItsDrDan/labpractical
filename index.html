@@ -1042,7 +1042,7 @@ function gradeNum(spec, raw, unitRaw, needUnit) {
 }
 // Full chemical equation typed by the student, e.g. "2HCl(aq) + Na2CO3(aq) -> 2NaCl(aq) + H2O(l) + CO2(g)"
 function parseEq(str) {
-  const sides = toPlain(str).trim().replace(/[.;,]+$/, '').split(/→|⟶|⇒|[-–—=]+>|=/); if (sides.length !== 2) return null;
+  const sides = toPlain(str).trim().replace(/[.;,]+$/, '').replace(/\((s|l|g|aq)\.\)/gi, '($1)').split(/→|⟶|⇒|[-–—=]+>|=|\s+yields?\s+/i); if (sides.length !== 2) return null;
   const side = t => t.split('+').map(x => x.trim()).filter(Boolean).map(term => {
     const ph = (term.match(/\((s|l|g|aq)\)\s*$/i) || [])[1]; let f = term.replace(/\((s|l|g|aq)\)\s*$/i, '').trim(); const c = (f.match(/^(\d+)\s*/) || [])[1]; if (c) f = f.slice(f.match(/^(\d+)\s*/)[0].length);
     return { f: normFormula(f), c: c ? +c : 1, ph: ph ? ph.toLowerCase() : '' }; });
@@ -1050,7 +1050,7 @@ function parseEq(str) {
 }
 function gradeEq(p, val) {
   const got = parseEq(val), want = p.eq;
-  if (!got) return { score: 0, ok: false, note: 'Write it as reactants → products (type -> for the arrow).' };
+  if (!got) return { score: 0, ok: false, why: 'format', note: 'Write it as reactants → products (type -> for the arrow).' };
   const match = (g, w) => { const used = new Set(); let n = 0; w.forEach(x => { const k = g.findIndex((y, i) => !used.has(i) && y.f === x.f); if (k >= 0) { used.add(k); n++; } }); return n; };
   const rOk = match(got[0], want[0]) === want[0].length && got[0].length === want[0].length;
   const pN = match(got[1], want[1]), pOk = pN === want[1].length && got[1].length === want[1].length;
@@ -1060,7 +1060,7 @@ function gradeEq(p, val) {
   // rubric split for the equation: reactants 1, products 3 (1 if only one is right), balanced 1, phases 1
   const score = ((rOk ? 1 : 0) + (pOk ? 3 : pN >= 1 ? 1 : 0) + (bal ? 1 : 0) + (phs ? 1 : 0)) / 6;
   const note = !rOk ? 'Copy the reactants from the bottles.' : !pOk ? (pN ? 'One product is right. Swap partners and balance the charges for the other.' : 'Predict the products: swap partners (double displacement), then fix each formula from its ion charges.') : !bal ? 'Products are right. Now balance it with the smallest whole numbers.' : !phs ? 'Add the phase to every formula: (s), (l), (g) or (aq).' : '';
-  return { score: +score.toFixed(3), ok: score >= 0.999, note };
+  return { score: +score.toFixed(3), ok: score >= 0.999, note, why: !rOk ? 'formula' : !pOk ? 'products' : !bal ? 'unbalanced' : !phs ? 'states' : '' };
 }
 const eqPart = (rx, o = {}) => { const term = x => { const ph = (x.match(/\((s|l|g|aq)\)$/) || [])[1]; return { f: normFormula(x.replace(/\((s|l|g|aq)\)$/, '')), ph }; };
   const r = rx.r.map((x, i) => Object.assign(term(x), { c: rx.c[i] })), pr = rx.p.map((x, i) => Object.assign(term(x), { c: rx.c[rx.r.length + i] }));
@@ -2018,13 +2018,13 @@ const RX = [ // reactants, products(with states), coefficients, scheme2, scheme1
   { r: ['Mg(s)', 'O2(g)'], p: ['MgO(s)'], c: [2, 1, 2], s2: 4, s1: 0, obs: 'Magnesium ribbon burns with a blinding white light, leaving a white powder.', tube: null }
 ];
 // typed observations: what a student would actually write for each station (key features, not the full sentence)
-const OBS_SOLID = ['solid', 'precipitat', 'ppt', 'cloudy', 'milky', 'chalky', 'curdy', 'jelly', 'gel', 'turbid'], OBS_GAS = ['bubble', 'fizz', 'gas', 'effervesc', 'foam'];
+const OBS_SOLID = ['solid', 'precipitat', 'ppt', 'cloudy', 'milky', 'chalky', 'curdy', 'jelly', 'gel', 'turbid'], OBS_GAS = ['bubbl', 'fizz', 'gas', 'effervesc', 'foam'];
 const obsKw = rx => { const k = rx.r.join('+');
-  if (rx.s2 === 0) return { obs: 1, kw: [OBS_SOLID], nokw: ['bubble', 'fizz', 'no change', 'nothing'], kwNote: 'Describe what you see form in the tube.' };
+  if (rx.s2 === 0) return { obs: 1, kw: [OBS_SOLID], nokw: ['bubbl', 'fizz', 'no change', 'nothing'], kwNote: 'Describe what you see form in the tube.' };
   if (k === 'NH4Cl(aq)+NaOH(aq)') return { obs: 1, kw: [['smell', 'odor', 'odour', 'litmus', 'ammonia']], nokw: ['solid', 'precipitat', 'coat', 'odorless', 'no smell', 'no odor', 'fizz'], kwNote: 'What do you notice with your nose (wafting) and the moist red litmus?' };
   if (rx.s2 === 2 || k === 'Zn(s)+HCl(aq)') return { obs: 1, kw: [OBS_GAS.concat(k === 'Zn(s)+HCl(aq)' ? ['pop'] : [])], nokw: ['solid', 'precipitat', 'no change', 'nothing'].concat(k === 'Zn(s)+HCl(aq)' ? [] : ['pop', 'zinc', 'flammable']), kwNote: 'Describe what comes off the mixture.' };
-  if (rx.s2 === 1) return { obs: 1, kw: [['warm', 'heat', 'hot', 'temperature', 'exotherm']], nokw: ['solid', 'precipitat', 'bubble', 'fizz', 'no temperature'], kwNote: 'You can’t see a change. What can you feel?' };
-  if (k === 'Zn(s)+CuSO4(aq)') return { obs: 1, kw: [['coat', 'copper', 'brown', 'fade', 'lighter', 'deposit']], nokw: ['bubble', 'fizz', 'precipitat', 'litmus', 'smell'], kwNote: 'Look at the zinc and at the blue color of the solution.' };
+  if (rx.s2 === 1) return { obs: 1, kw: [['warm', 'heat', 'hot', 'temperature', 'exotherm']], nokw: ['solid', 'precipitat', 'bubbl', 'fizz', 'no temperature'], kwNote: 'You can’t see a change. What can you feel?' };
+  if (k === 'Zn(s)+CuSO4(aq)') return { obs: 1, kw: [['coat', 'copper', 'brown', 'fade', 'lighter', 'deposit']], nokw: ['bubbl', 'fizz', 'precipitat', 'litmus', 'smell'], kwNote: 'Look at the zinc and at the blue color of the solution.' };
   return {}; };
 // Scheme 2 is what the practical asks for. A Scheme 1 name gets a note instead of a silent "wrong".
 const S1_NOTE = [[['single displacement', 'single replacement'], 'That is the <b>Scheme 1</b> name. This asks for <b>Scheme 2</b>: a reaction with an uncombined element (like Zn metal) is <b>Redox</b>.'],
@@ -3010,6 +3010,18 @@ const profOf = () => { const k = labPick(); if (k.kind === 'prof') return (other
 const labTitle = id => `Exp ${id} · ${labById(id).name}`;
 // item = the kind of question (numbers change each time); pick = why it was missed: 0 right, 1 wrong value, 2 right value but sig figs/precision/units, 3 left blank or answer shown
 const SLIP_PICK = { value: 1, sigfigs: 2, units: 2, 'precision-or-units': 2, blank: 3, revealed: 3 };
+function slipOf(parts, res) {
+  for (let k = 0; k < res.length; k++) { const r = res[k], p = parts[k] || {}; if (!r || r.ok) continue;
+    if (r.empty) return 'blank';
+    if (p.type === 'eq') return r.why || 'value';
+    if (p.type === 'coef') return 'unbalanced';
+    if (p.type === 'formula') return 'formula';
+    if (p.obs) return 'observation';
+    if (p.options === S2 || p.options === S1) return 'type';
+    if (p.type === 'num') return r.valueOk ? (r.precOk === false ? 'sigfigs' : 'units') : 'value';
+    return 'value'; }
+  return '';
+}
 function ddLog(mode, q, ok, slip) { try { if (!window.ddTrack) return; window.ddTrack({ game: 'labpractical', course: '3A', mode, topic: `Exp ${q.lab} ${q.labName} · ${q.tag}`, correct: !!ok, tries: ok ? '' : 'slip:' + (slip || 'other'), slip: ok ? '' : (slip || 'other'), item: `${q.lab}.${q.kind}`, pick: ok ? 0 : (SLIP_PICK[slip] || 1), key: 0, ver: 'lp1' }); } catch (e) {} }
 
 /* ---------- Yellow Sheet periodic table (for molar mass questions) ---------- */
@@ -3048,7 +3060,7 @@ function partsHTML(parts, key, mock, saved = []) {
       const cells = p.terms.map((tm, k) => `${k === p.nr ? '<span>→</span>' : k ? '<span>+</span>' : ''}<input type="text" data-pc="${i}" data-k="${k}" inputmode="numeric" autocomplete="off" aria-label="Coefficient for ${tm}" value="${esc((v.val || '').split(',')[k] || '')}"><span>${fhtml(tm.replace(/\((s|l|g|aq)\)$/, ''))}</span>`).join(' ');
       inner = `<div class="coef" id="${id}">${cells}</div>`;
     } else {
-      inner = `<div class="row"><input type="text" id="${id}" data-pi="${i}" ${p.type === 'formula' ? 'data-smart="formula" ' : p.type === 'eq' ? 'data-smart="eq" ' : ''}autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${p.type === 'formula' ? 'Formula, like CaCl2' : p.type === 'eq' ? 'e.g. 2HCl(aq) + Na2CO3(aq) -> …' : p.ph || 'Type your answer'}" value="${esc(v.val || '')}" aria-label="${aname}"></div>`;
+      inner = `<div class="row"><input type="text" id="${id}" data-pi="${i}" ${p.type === 'formula' ? 'data-smart="formula" ' : p.type === 'eq' ? 'data-smart="eq" ' : ''}autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${p.type === 'formula' ? 'Formula, like CaCl2' : p.type === 'eq' ? 'e.g. 2HCl(aq) + Na2CO3(aq) -> …' : p.ph || 'Type your answer'}" value="${esc(v.val || '')}" aria-label="${aname}"></div>`;
     }
     return `<div class="part" data-part="${i}">${lab}${inner}<div class="pnote"></div></div>`;
   }).join('');
@@ -3164,7 +3176,7 @@ function check() {
     finish(state.tries > 0 || state.helped);
   } else {
     state.tries++;
-    if (!state.logged) { P.tried++; bumpLab(q.lab, false); const slip = res.find(r => !r.ok); ddLog('Practice', q, false, slip && slip.valueOk ? (slip.precOk === false ? 'sigfigs' : 'units') : 'value'); state.logged = true; queueRedo(q.lab, q.kind, 3); }
+    if (!state.logged) { P.tried++; bumpLab(q.lab, false); ddLog('Practice', q, false, slipOf(q.parts, res) || 'value'); state.logged = true; queueRedo(q.lab, q.kind, 3); }
     P.streak = 0;
     fb.className = 'feedback bad'; fb.innerHTML = `${tock('oops', 'fb-tock')}<b>Not quite.</b> Fix the part${res.filter(r => !r.ok).length > 1 ? 's' : ''} marked ✗ and check again${state.tries >= 2 ? ', or tap <b>Show answer</b>' : ''}.`;
   }
@@ -3338,7 +3350,7 @@ function turnIn() {
   const rows = mock.stations.map((s, i) => {
     const q = s.versions[mock.ver], vals = mock.answers[i] || q.parts.map(() => ({ val: '' })), res = gradeAll(q.parts, vals, true);
     const wt = q.parts.map(pt => pt.w || 1), wsum = wt.reduce((a, b) => a + b, 0), pts = Math.round(res.reduce((a, r, k) => a + r.score * wt[k], 0) / wsum * 10 * 2) / 2; total += pts;
-    if (q.lab !== 'gen') { bumpLab(q.lab, pts >= 10); const bad = res.filter(r => !r.ok); ddLog('Mock Practical', q, pts >= 10, !bad.length ? '' : res.every(r => r.empty) ? 'blank' : bad.some(r => !r.valueOk) ? 'value' : 'precision-or-units'); }
+    if (q.lab !== 'gen') { bumpLab(q.lab, pts >= 10); const bad = res.filter(r => !r.ok); ddLog('Mock Practical', q, pts >= 10, !bad.length ? '' : res.every(r => r.empty) ? 'blank' : bad.some(r => r.valueOk === false) ? 'value' : bad.every(r => r.valueOk) ? 'precision-or-units' : slipOf(q.parts, res) || 'value'); }
     if (pts >= 10) P.skill[q.skill] = (P.skill[q.skill] || 0) + 1; else if (q.lab !== 'gen') queueRedo(q.lab, q.kind, 0);
     const lines = q.parts.map((p, k) => { const v = vals[k] || {}, r = res[k]; const mineTxt = p.type === 'choice' ? (String(v.val || '').startsWith('T:') ? tv(v.val) : v.val !== '' && v.val != null ? p.options[+v.val] : '') : v.val; const share = 10 * (p.w || 1) / q.parts.reduce((a, b) => a + (b.w || 1), 0), bdTxt = r && r.bd ? ` <small class="bd">${r.bd.map(b => `${b[0]} ${+(b[1] * share).toFixed(1)}/${+(b[2] * share).toFixed(1)}`).join(' · ')}</small>` : p.type === 'eq' && r ? ` <small class="bd">Equation ${+(r.score * share).toFixed(1)}/${+share.toFixed(1)} (reactants 1 · products 3 · balanced 1 · phases 1, out of 6)</small>` : ''; return `<div>${p.label ? p.label + ': ' : ''}<span class="myans">You wrote: ${mineTxt ? esc(String(mineTxt).replace(/<[^>]+>/g, '')) : '<i>blank</i>'}${v.unit ? ' ' + esc(v.unit) : ''}</span> · Answer: <b>${partAns(p)}</b>${r && !r.ok && r.note ? ` <small>(${r.note})</small>` : ''}${bdTxt}</div>`; }).join('');
     return `<div class="rrow ${pts >= 10 ? 'full' : pts > 0 ? 'part' : 'zero'}"><div class="top"><span>Station ${i + 1} · ${s.title}</span><span class="pts">${pts} / 10</span></div>${lines}<details><summary>Show the question and the worked answer</summary>${stShared(s)}${qHTML(q)}<div class="sol">${q.solution}</div>${q.lab !== 'gen' ? `<p><button type="button" class="link-btn" data-practice="${q.lab}">Practice Exp ${q.lab}</button></p>` : ''}</details></div>`;
