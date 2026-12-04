@@ -190,7 +190,9 @@ dialog{border:0;border-radius:18px;box-shadow:0 24px 80px #14173855;padding:0;wi
 
 /* chooser (v4) */
 .chooser{margin:6px 0 16px}
-.tourslot{display:flex;justify-content:flex-end;margin:-4px 0 10px}.tourslot:empty{display:none}body.lab-embed .tourslot,body.compact .tourslot,body.mock-on .tourslot{display:none}
+.tourslot{display:flex;justify-content:flex-end;margin:-4px 0 10px}.tourslot:empty{display:none}body.lab-embed .tourslot,body.mock-on .tourslot{display:none}
+/* compact (after the first mode tap): the 🧭 Tour button floats to the right of the lab-set line, so it stays reachable */
+body.compact .tourslot{float:right;margin:-6px 0 6px 10px}body.compact #modes{clear:both}
 .howto{list-style:none;counter-reset:h;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px;padding:0}
 .howto li{counter-increment:h;display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:.95rem;line-height:1.35;box-shadow:var(--shadow)}
 .howto li::before{content:counter(h);flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;display:grid;place-items:center;font-size:.9rem}
@@ -671,7 +673,7 @@ body.mock-on .topbar{position:relative}
 <script src="classes.js"></script>
 <script>if (!window.SR_CLASSES) document.write('<script src="https://itsdrdan.github.io/labpractical/classes.js"><\/script>');</script>
 </head>
-<body><script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
+<body><script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 <canvas id="celebrationCanvas" aria-hidden="true" hidden></canvas><div class="toasts" id="toasts" aria-live="polite"></div>
 <header class="topbar"><div class="tb">
  <div class="tb-brand"><img src="assets/logo-256.webp" data-fbsrc="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%20role%3D%22img%22%20aria-label%3D%22Station%20Rotation%20logo%3A%20a%20clipboard%20answer%20sheet%20with%20green%2C%20yellow%20and%20purple%20version%20tabs%20and%20a%20stopwatch%22%3E%0A%3Cdefs%3E%3CradialGradient%20id%3D%22bg%22%20cx%3D%2250%25%22%20cy%3D%2240%25%22%20r%3D%2265%25%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23f6f4ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e4e8ff%22/%3E%3C/radialGradient%3E%3C/defs%3E%0A%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%22112%22%20height%3D%22112%22%20rx%3D%2228%22%20fill%3D%22url%28%23bg%29%22/%3E%0A%3Crect%20x%3D%2274%22%20y%3D%2226%22%20width%3D%2218%22%20height%3D%2216%22%20rx%3D%225%22%20fill%3D%22%237fd39b%22/%3E%3Crect%20x%3D%2274%22%20y%3D%2246%22%20width%3D%2218%22%20height%3D%2216%22%20rx%3D%225%22%20fill%3D%22%23ffd84d%22/%3E%3Crect%20x%3D%2274%22%20y%3D%2266%22%20width%3D%2218%22%20height%3D%2216%22%20rx%3D%225%22%20fill%3D%22%23b89cff%22/%3E%0A%3Crect%20x%3D%2222%22%20y%3D%2220%22%20width%3D%2260%22%20height%3D%2278%22%20rx%3D%229%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%234b57d1%22%20stroke-width%3D%224%22/%3E%0A%3Crect%20x%3D%2238%22%20y%3D%2214%22%20width%3D%2228%22%20height%3D%2212%22%20rx%3D%225%22%20fill%3D%22%234b57d1%22/%3E%0A%3Cpath%20d%3D%22M46%2036%20L46%2050%20L36%2070%20Q34%2075%2039%2075%20L65%2075%20Q70%2075%2068%2070%20L58%2050%20L58%2036%22%20fill%3D%22%23eaf4fb%22%20stroke%3D%22%232f4d70%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%0A%3Cpath%20d%3D%22M41%2062%20L63%2062%20L68%2070%20Q70%2075%2065%2075%20L39%2075%20Q34%2075%2036%2070%20Z%22%20fill%3D%22%23a7d8f5%22/%3E%0A%3Cline%20x1%3D%2243%22%20y1%3D%2236%22%20x2%3D%2261%22%20y2%3D%2236%22%20stroke%3D%22%232f4d70%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22/%3E%0A%3Cline%20x1%3D%2232%22%20y1%3D%2284%22%20x2%3D%2260%22%20y2%3D%2284%22%20stroke%3D%22%23c9cfe6%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22/%3E%0A%3Ccircle%20cx%3D%2288%22%20cy%3D%2290%22%20r%3D%2217%22%20fill%3D%22%23fff%22%20stroke%3D%22%23d9577f%22%20stroke-width%3D%224%22/%3E%3Crect%20x%3D%2284%22%20y%3D%2268%22%20width%3D%228%22%20height%3D%226%22%20rx%3D%222%22%20fill%3D%22%23d9577f%22/%3E%0A%3Cpath%20d%3D%22M88%2090%20L88%2080%20M88%2090%20L95%2094%22%20stroke%3D%22%231f2a44%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22/%3E%0A%3C/svg%3E" onerror="this.onerror=null;this.src=this.dataset.fbsrc" alt=""><span class="tb-name">Station Rotation<small>Lab Practical Practice</small></span></div>
@@ -4533,21 +4535,19 @@ function init() {
   window.addEventListener('load', () => paintIcons());
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-/* first-time tour (games/brand/tour.v1.js): once per device for a new student; never on a ?q= or ?mode= link or an embedded lab
+/* first-time tour (games/brand/tour.v2.js): once per device for a new student; never on a ?q= or ?mode= link or an embedded lab
    (textbook boxes); 🧭 Tour under the how-to list replays it any time */
 function tourInit() {
   if (!window.ddTour) return;
   ddTour.init({ id: 'labpractical', button: '#tourSlot', isNew: () => !(P && (P.xp || P.tried || P.mocks)),
     auto: () => { let sp; try { sp = new URLSearchParams(location.search); } catch (e) { return true; } return !sp.get('q') && !sp.get('mode') && !document.body.classList.contains('lab-embed'); },
     steps: [
-      ['#modes', 'Four ways to get ready. <b>Mock Practical</b> is the real thing: 10 timed stations. <b>Practice by Lab</b> gives hints. <b>PhET Lab Bench</b> and <b>Virtual Lab</b> are hands-on.'],
-      ['#mockSetup', 'For a mock practical, pick <b>your answer-sheet version</b> and the timer, then start. Only answer your version at each station.'],
+      ['#refBtn', 'Top right: a practice <b>Calculator</b>, like the one you bring, and the book button for the <b>Reference</b> sheet.'],
       ['#labset', 'These are the labs on <b>your</b> practical. Your professor’s link sets them; you can change them.'],
-      ['.tb-xp', 'Your rank and XP. Right answers and finished mocks level you up.'],
-      ['#calcBtn', '🧮 A practice calculator, like the one you bring on the day.'],
-      ['#refBtn', '📖 The reference sheet: constants, equations and sig-fig rules.'],
-      ['#progressSec', 'Your progress by lab and your achievements, saved on this device.'],
-      ['#videoSection', '🎥 Short review videos from Dr. Dan.']] });
+      ['#modes', 'Four ways to get ready. <b>Mock Practical</b> is the real thing: 10 timed stations. <b>Practice by Lab</b> gives hints. <b>PhET Lab Bench</b> and <b>Virtual Lab</b> are hands-on.'],
+      ['#vpick', 'Pick your answer sheet: <b>Version A</b>, <b>B</b>, <b>C</b> or <b>Surprise me</b>. Then the timer, then <b>Start the practical</b>.'],
+      ['#progressSec', 'Your progress by lab and your achievements. Saved on this device.'],
+      ['#videoSection', '<b>Learn with Dr. Dan</b>: short review videos.']] });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tourInit); else tourInit();
 
