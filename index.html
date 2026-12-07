@@ -3297,6 +3297,22 @@ function startMock() {
   toast(`You are <b>Version ${v}</b> (${VCOL[v]}). Answer only Version ${v} at every station.`, 'stars');
   renderStation();
 }
+/* Results → "Same stations as Version B": the same 10 stations again as the next color (student request, 2026-11-30).
+   Hands-on benches are rebuilt with fresh equipment, like a station reset between groups. Labs already counted toward the rotation. */
+function nextVersionMock(v) {
+  const prev = mock, n = prev.stations.length, start = rint(0, n - 1);
+  const stations = prev.stations.map(st => {
+    if (!st.hands) return st;
+    if (st.hands.bench === BENCH_MIX) { const s = BENCH_MIX.setup(); return { ...st, hands: { bench: BENCH_MIX, s, snap: () => (s.res ? `In your test tube: ${s.added.map(k => fhtml(k)).join(' + ')}. ${s.res.text.replace(/: .*$/, '.')}` : 'Nothing was mixed in the test tube.') } }; }
+    return HANDS[st.lab] ? HANDS[st.lab]() : st;
+  });
+  clearInterval(tick);
+  mock = { ver: v, timer: prev.timer, stations, order: Array.from({ length: n }, (_, i) => (start + i) % n), pos: 0, answers: {}, phase: 'work', deadline: 0, seen: [], round: [...(prev.round || [prev.ver]), v] };
+  document.body.classList.remove('v-a', 'v-b', 'v-c'); document.body.classList.add('mock-on', 'v-' + v.toLowerCase());
+  toast(`Now you are <b>Version ${v}</b> (${VCOL[v]}). Same stations: answer only Version ${v}.`, 'stars');
+  renderStation();
+  try { $('mockView').scrollIntoView({ block: 'start' }); } catch (e) {}
+}
 function stationIdx() { return mock.order[mock.pos]; }
 function saveCurrent() { if (!mock) return; const root = $('mockRun').querySelector('.sheet'); if (!root) return; const i = stationIdx(); mock.answers[i] = readParts(root, mock.stations[i].versions[mock.ver].parts); }
 function mockBar(label, clock) {
@@ -3363,12 +3379,14 @@ function turnIn() {
   total = Math.round(total * 10) / 10; const maxPts = 10 * mock.stations.length, pct = Math.round(total / maxPts * 100);
   P.mocks++; P.bestMock = Math.max(P.bestMock || 0, pct); P.versions[mock.ver] = 1; P.xp += pct; renderStats(); save(); checkAch();
   const weak = mock.stations.map((s, i) => ({ s, i })).filter(x => x.s.lab !== 'gen').filter(x => { const q = x.s.versions[mock.ver]; return gradeAll(q.parts, mock.answers[x.i] || [], true).some(r => !r.ok); }).map(x => x.s.lab);
+  const round = mock.round || [mock.ver], nextVer = 'ABC'.split('').find(V => !round.includes(V));
   $('mockRun').innerHTML = `<div class="station results">${tock(pct >= 70 ? 'victory' : pct >= 50 ? 'correct' : 'thinking', 'res-tock')}<p class="eyebrow">Version ${mock.ver} · ${VCOL[mock.ver]} sheet</p><div class="score"><b>${total} / ${maxPts} <small class="pct">${pct}%</small></b><span>${pct >= 90 ? 'Outstanding: you’re ready.' : pct >= 70 ? 'Solid. Review the stations below.' : 'Keep practicing: open the worked answers below.'}</span></div>
     <p class="small-note">Graded like the real practical. <b>Readings:</b> accuracy 4, precision 4, units 2. <b>Calculations:</b> answer 8, sig figs 1, units 1. A known setup mistake earns half the answer points. <b>Equipment:</b> a partial name earns 2 of 5. On the real practical most calculation points come from your written setup, so show every conversion.</p>${rows}
-    <div class="check-row">${weak.length ? `<button type="button" class="btn" id="practiceWeak">Practice what I missed (${[...new Set(weak)].length} lab${[...new Set(weak)].length === 1 ? '' : 's'})</button>` : ''}<button type="button" class="btn primary" id="newMock">New mock practical <span data-icon="loop" aria-hidden="true"></span></button></div></div>`;
+    <div class="check-row">${weak.length ? `<button type="button" class="btn" id="practiceWeak">Practice what I missed (${[...new Set(weak)].length} lab${[...new Set(weak)].length === 1 ? '' : 's'})</button>` : ''}${nextVer ? `<button type="button" class="btn primary" id="nextVer">Same stations as Version ${nextVer} <span data-icon="loop" aria-hidden="true"></span></button>` : ''}<button type="button" class="btn${nextVer ? '' : ' primary'}" id="newMock">New mock practical <span data-icon="loop" aria-hidden="true"></span></button></div></div>`;
   paintIcons($('mockRun'));
   if (pct >= 90) confetti();
   $('newMock').onclick = () => { quitMock(); };
+  if ($('nextVer')) $('nextVer').onclick = () => nextVersionMock(nextVer);
   if ($('practiceWeak')) $('practiceWeak').onclick = () => { const w = [...new Set(weak)]; quitMock(); state.sel = new Set(w); state.q = null; setMode('practice'); renderLabTiles(); if (!state.q) newQuestion(); };
   $('mockRun').querySelectorAll('[data-practice]').forEach(b => (b.onclick = () => { const id = b.dataset.practice; quitMock(); state.sel = new Set([id]); state.q = null; setMode('practice'); renderLabTiles(); if (!state.q) newQuestion(); }));
   document.body.classList.remove('v-a', 'v-b', 'v-c'); document.body.classList.add('v-' + mock.ver.toLowerCase());
@@ -4545,7 +4563,7 @@ function tourInit() {
       ['#refBtn', 'Top right: a practice <b>Calculator</b>, like the one you bring, and the book button for the <b>Reference</b> sheet.'],
       ['#labset', 'These are the labs on <b>your</b> practical. Your professor’s link sets them; you can change them.'],
       ['#modes', 'Four ways to get ready. <b>Mock Practical</b> is the real thing: 10 timed stations. <b>Practice by Lab</b> gives hints. <b>PhET Lab Bench</b> and <b>Virtual Lab</b> are hands-on.'],
-      ['#vpick', 'Pick your answer sheet: <b>Version A</b>, <b>B</b>, <b>C</b> or <b>Surprise me</b>. Then the timer, then <b>Start the practical</b>.'],
+      ['#vpick', 'Pick your answer sheet: <b>Version A</b>, <b>B</b>, <b>C</b> or <b>Surprise me</b>. Then the timer, then <b>Start the practical</b>. After you turn it in, you can run the <b>same stations</b> as the other versions.'],
       ['#progressSec', 'Your progress by lab and your achievements. Saved on this device.'],
       ['#videoSection', '<b>Learn with Dr. Dan</b>: short review videos.']] });
 }
