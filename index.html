@@ -3387,7 +3387,7 @@ function turnIn() {
     <p class="small-note">Graded like the real practical. <b>Readings:</b> accuracy 4, precision 4, units 2. <b>Calculations:</b> answer 8, sig figs 1, units 1. A known setup mistake earns half the answer points. <b>Equipment:</b> a partial name earns 2 of 5. On the real practical most calculation points come from your written setup, so show every conversion.</p>${rows}
     <div class="check-row">${weak.length ? `<button type="button" class="btn" id="practiceWeak">Practice what I missed (${[...new Set(weak)].length} lab${[...new Set(weak)].length === 1 ? '' : 's'})</button>` : ''}${nextVer ? `<button type="button" class="btn primary" id="nextVer">Same stations as Version ${nextVer} <span data-icon="loop" aria-hidden="true"></span></button>` : ''}<button type="button" class="btn${nextVer ? '' : ' primary'}" id="newMock">New mock practical <span data-icon="loop" aria-hidden="true"></span></button></div></div>`;
   paintIcons($('mockRun'));
-  if (pct >= 90) confetti();
+  if (pct >= 90) (window.ddParty&&ddParty.big(),confetti());
   $('newMock').onclick = () => { quitMock(); };
   if ($('nextVer')) $('nextVer').onclick = () => nextVersionMock(nextVer);
   if ($('practiceWeak')) $('practiceWeak').onclick = () => { const w = [...new Set(weak)]; quitMock(); state.sel = new Set(w); state.q = null; setMode('practice'); renderLabTiles(); if (!state.q) newQuestion(); };
@@ -4204,7 +4204,7 @@ function vlCheck(reveal) {
   }
   renderStats(); save(); checkAch();
 }
-function vlFinish() { VL.step = VL.bench.steps.length; P.vlab = P.vlab || {}; P.vlab[VL.bench.id] = (P.vlab[VL.bench.id] || 0) + 1; P.xp += 15; renderStats(); save(); checkAch(); try { confetti(); } catch (e) {} const card = $('vlGrid').querySelector(`[data-vlb="${VL.bench.id}"] .sc-status`); if (card) { card.textContent = `Finished ${P.vlab[VL.bench.id]}×`; card.classList.add('done'); } }
+function vlFinish() { VL.step = VL.bench.steps.length; P.vlab = P.vlab || {}; P.vlab[VL.bench.id] = (P.vlab[VL.bench.id] || 0) + 1; P.xp += 15; renderStats(); save(); checkAch(); try { (window.ddParty&&ddParty.big(),confetti()); } catch (e) {} const card = $('vlGrid').querySelector(`[data-vlb="${VL.bench.id}"] .sc-status`); if (card) { card.textContent = `Finished ${P.vlab[VL.bench.id]}×`; card.classList.add('done'); } }
 
 /* ===================== TI-36X Pro-style calculator =====================
    A practice calculator with the keys this game needs. MathPrint-style entry:
@@ -4439,7 +4439,7 @@ function renderStats() {
   $('achGrid').innerHTML = ACH.map(a => `<div class="badge${P.ach[a[0]] ? ' got' : ''}"><img src="assets/ach-${a[0]}.webp" data-fb="${a[3]}" onerror="this.onerror=null;this.src='${BADGE(a[3])}'" alt=""><b>${a[1]}</b><small>${a[2]}</small></div>`).join('');
   $('achCount').textContent = `${ACH.filter(a => P.ach[a[0]]).length} / ${ACH.length}`;
 }
-function checkAch() { ACH.forEach(a => { if (!P.ach[a[0]] && a[4](P)) { P.ach[a[0]] = 1; toast(`<b>Achievement:</b> ${a[1]}`, a[3], `assets/ach-${a[0]}.webp`); confetti(); } }); renderStats(); save(); }
+function checkAch() { ACH.forEach(a => { if (!P.ach[a[0]] && a[4](P)) { P.ach[a[0]] = 1; toast(`<b>Achievement:</b> ${a[1]}`, a[3], `assets/ach-${a[0]}.webp`); (window.ddParty&&ddParty.big(),confetti()); } }); renderStats(); save(); }
 function toast(html, badge, src) { const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = `<img src="${src || BADGE(badge || 'stars')}" onerror="this.onerror=null;this.src='${BADGE(badge || 'stars')}'" alt=""><span>${html}</span>`; $('toasts').appendChild(t); setTimeout(() => t.classList.add('out'), 3800); setTimeout(() => t.remove(), 4400); }
 function confetti() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;if(window.ddParty&&ddParty.celebrate())return;/* shared celebrations (games/brand/party.v1.js) */
