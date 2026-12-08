@@ -4442,7 +4442,7 @@ function checkAch() { ACH.forEach(a => { if (!P.ach[a[0]] && a[4](P)) { P.ach[a[
 function toast(html, badge, src) { const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = `<img src="${src || BADGE(badge || 'stars')}" onerror="this.onerror=null;this.src='${BADGE(badge || 'stars')}'" alt=""><span>${html}</span>`; $('toasts').appendChild(t); setTimeout(() => t.classList.add('out'), 3800); setTimeout(() => t.remove(), 4400); }
 function confetti() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const c = $('celebrationCanvas'), x = c.getContext('2d'); c.hidden = false; c.width = innerWidth; c.height = innerHeight;
+  const c = $('celebrationCanvas'), x = c.getContext('2d'); c.hidden = false; c.width = innerWidth; c.height = (window.ddView&&ddView.screen?ddView.screen().height:innerHeight);
   const cols = ['#7fd39b', '#ffd84d', '#b89cff', '#7884ea', '#f9a8c0'], bits = Array.from({ length: 110 }, () => ({ x: Math.random() * c.width, y: -20 - Math.random() * c.height * 0.4, v: 2 + Math.random() * 3, a: Math.random() * 6, c: pick(cols) }));
   let f = 0; (function step() { x.clearRect(0, 0, c.width, c.height); bits.forEach(b => { b.y += b.v; b.x += Math.sin((b.a += 0.05)) * 1.2; x.fillStyle = b.c; x.fillRect(b.x, b.y, 7, 11); }); if (++f < 140) requestAnimationFrame(step); else { x.clearRect(0, 0, c.width, c.height); c.hidden = true; } })();
 }
