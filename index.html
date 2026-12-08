@@ -3122,7 +3122,9 @@ function setupHint(q) {
   const safe = out.split(/(<[^>]*>)/).map(t => (t[0] === '<' ? t : hide(t))).join('');
   return /\d/.test(safe.replace(/<[^>]+>/g, '')) ? safe : '';
 }
-function nextQ(force) { newQuestion(force); try { $('play').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {} try { const i = $('qParts').querySelector('input'); (i && matchMedia('(hover:hover)').matches ? i : $('qBox')).focus({ preventScroll: true }); } catch (e) {} }
+/* put a new question / station at the top of the screen: shared ddView helper (also moves Canvas, even on iPhones) */
+function toQuestion(el, smooth) { if (window.ddView) return ddView.toQuestion(el); try { el.scrollIntoView(smooth ? { block: 'start', behavior: 'smooth' } : { block: 'start' }); } catch (e) {} }
+function nextQ(force) { newQuestion(force); toQuestion($('play'), true); try { const i = $('qParts').querySelector('input'); (i && matchMedia('(hover:hover)').matches ? i : $('qBox')).focus({ preventScroll: true }); } catch (e) {} }
 function toggleLab(id) { state.sel.has(id) ? state.sel.delete(id) : state.sel.add(id); renderLabTiles(); save(); if (!state.q || state.done || !state.sel.has(state.q.lab)) newQuestion(); }
 function newQuestion(force) {
   const pool = [...state.sel].filter(id => labSet().includes(id));
@@ -3311,7 +3313,7 @@ function nextVersionMock(v) {
   document.body.classList.remove('v-a', 'v-b', 'v-c'); document.body.classList.add('mock-on', 'v-' + v.toLowerCase());
   toast(`Now you are <b>Version ${v}</b> (${VCOL[v]}). Same stations: answer only Version ${v}.`, 'stars');
   renderStation();
-  try { $('mockView').scrollIntoView({ block: 'start' }); } catch (e) {}
+  toQuestion($('mockView'));
 }
 function stationIdx() { return mock.order[mock.pos]; }
 function saveCurrent() { if (!mock) return; const root = $('mockRun').querySelector('.sheet'); if (!root) return; const i = stationIdx(); mock.answers[i] = readParts(root, mock.stations[i].versions[mock.ver].parts); }
@@ -3333,7 +3335,7 @@ function renderStation() {
   paintIcons($('mockRun'));
   $('doneStation').onclick = () => endStation();
   bindQuit();
-  try { $('mockView').scrollIntoView({ block: 'start' }); } catch (e) {}
+  toQuestion($('mockView'));
   try { const h = $('mockRun').querySelector('.station h2'); h.tabIndex = -1; h.focus({ preventScroll: true }); } catch (e) {}
   if (mock.timer === 'real') { mock.deadline = Date.now() + 240000; tick = setInterval(() => { const left = (mock.deadline - Date.now()) / 1000; const c = $('clock'), c2 = $('clock2'); if (c2) { c2.textContent = fmtClock(left) + (left < 30 ? ' left' : ''); c2.classList.toggle('low', left < 30); } if (c) { c.textContent = fmtClock(left); c.classList.toggle('low', left < 30); } if (left <= 0) endStation(true); }, 250); }
 }
@@ -3360,7 +3362,7 @@ function startWrap() {
   $('mockRun').innerHTML = mockBar('Wrap-up: finish your work', mock.timer === 'off' ? '––:––' : '5:00') + `<div class="station wrapup"><h2>Wrap-up</h2><p class="small-note">Finish any math and fill in blanks. Then turn in your answer sheet.</p>${rows}<div class="check-row"><button type="button" class="btn primary" id="turnIn">Turn in my answer sheet <span data-icon="check" aria-hidden="true"></span></button></div></div>`;
   paintIcons($('mockRun')); bindQuit();
   $('turnIn').onclick = turnIn;
-  try { $('mockView').scrollIntoView({ block: 'start' }); } catch (e) {}
+  toQuestion($('mockView'));
   if (mock.timer === 'real') { const until = Date.now() + 300000; tick = setInterval(() => { const left = (until - Date.now()) / 1000; const c = $('clock'); if (c) { c.textContent = fmtClock(left); c.classList.toggle('low', left < 30); } if (left <= 0) turnIn(); }, 250); }
 }
 function turnIn() {
@@ -3390,7 +3392,7 @@ function turnIn() {
   if ($('practiceWeak')) $('practiceWeak').onclick = () => { const w = [...new Set(weak)]; quitMock(); state.sel = new Set(w); state.q = null; setMode('practice'); renderLabTiles(); if (!state.q) newQuestion(); };
   $('mockRun').querySelectorAll('[data-practice]').forEach(b => (b.onclick = () => { const id = b.dataset.practice; quitMock(); state.sel = new Set([id]); state.q = null; setMode('practice'); renderLabTiles(); if (!state.q) newQuestion(); }));
   document.body.classList.remove('v-a', 'v-b', 'v-c'); document.body.classList.add('v-' + mock.ver.toLowerCase());
-  try { $('mockView').scrollIntoView({ block: 'start' }); } catch (e) {}
+  toQuestion($('mockView'));
 }
 
 /* ---------- PhET bench ---------- */
