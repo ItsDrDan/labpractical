@@ -15,6 +15,11 @@
     {
       "what": "Other FCC CHEM 3A professors' lab lists from public syllabi",
       "where": "classes.js"
+    },
+    {
+      "what": "One Virtual Lab bench alone, for embedding (density, water, beads, model, gas, salt, mix, ph, titrate)",
+      "where": "index.html",
+      "use": "?bench=<id>&embed=1 shows only that bench and posts {ddBench:1, type:'step'|'done'|'height'} to the parent; load it through games/brand/labbench.v1.js"
     }
   ]
 }

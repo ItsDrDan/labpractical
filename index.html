@@ -324,7 +324,12 @@ body.compact .tourslot{float:right;margin:-6px 0 6px 10px}body.compact #modes{cl
 .lp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 12px;margin:6px 0 4px 30px;font-size:.92rem}.lp-grid[hidden]{display:none}.lp-grid label{display:flex;gap:6px;align-items:center}
 .simframe{position:relative}.sim-shield{position:absolute;inset:0;z-index:2;border:0;background:linear-gradient(transparent 70%,#1f2a4455);cursor:pointer;display:flex;align-items:flex-end;justify-content:center;padding-bottom:14px}.sim-shield span{background:#1f2a44e6;color:#fff;border-radius:999px;padding:9px 18px;font-weight:800;box-shadow:0 6px 18px #0004}
 .sim-release{position:absolute;top:8px;right:8px;z-index:3;display:none;border:0;border-radius:999px;background:#1f2a44e6;color:#fff;font-weight:800;padding:7px 14px;cursor:pointer}.simframe.live .sim-shield{display:none}.simframe.live .sim-release{display:block}
-body.lab-embed #intro,body.lab-embed .howto,body.lab-embed #labset,body.lab-embed #modes{display:none}body.compact .howto{display:none}body.compact .intro{margin-bottom:4px;gap:10px}body.compact .intro img{width:48px;height:48px}body.compact .intro .lede,body.compact .intro .eyebrow{display:none}body.compact .intro h1{font-size:1.5rem}
+body.lab-embed #intro,body.lab-embed .howto,body.lab-embed #labset,body.lab-embed #modes{display:none}
+/* ?bench=<id> (inside a study game, via games/brand/labbench.v1.js): only the one bench */
+body.bench-only{background:#fff}body.bench-only .topbar,body.bench-only .wrap>:not(#vlabView),body.bench-only #vlabView .section-head,body.bench-only #vlabView .pick-title,body.bench-only #vlGrid,body.bench-only .note-small,body.bench-only #progressSec{display:none!important}
+body.bench-only .wrap{padding:6px 4px 10px;margin:0;max-width:none}body.bench-only #vlabView>.panel{border:0;box-shadow:none;padding:4px;margin:0;background:none}body.bench-only .lvlpick{margin:0 0 8px;display:grid;grid-template-columns:auto 1fr 1fr;align-items:center;gap:8px}body.bench-only .lvlpick .chip{margin:0;min-height:0;padding:8px 10px}
+body.bench-only .vl-head{flex-wrap:wrap;gap:8px}body.bench-only .vl-head h3{display:none}body.bench-only .vl-head{justify-content:flex-end}@media (max-width:520px){body.bench-only .lvlpick{grid-template-columns:1fr 1fr}body.bench-only .lvlpick>span{grid-column:1/-1}body.bench-only .lvlpick .chip small{display:none}}
+body.bench-only .calc-dock{position:absolute;top:8px;bottom:auto;right:6px;max-height:none;width:min(340px,calc(100vw - 12px))}body.compact .howto{display:none}body.compact .intro{margin-bottom:4px;gap:10px}body.compact .intro img{width:48px;height:48px}body.compact .intro .lede,body.compact .intro .eyebrow{display:none}body.compact .intro h1{font-size:1.5rem}
 body.compact .mode-switch{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}body.compact .mode-switch button{min-height:0;padding:6px 10px;gap:8px;border-radius:14px}body.compact .mode-switch small{display:none}body.compact .mode-switch b{font-size:1rem}body.compact .ms-ico,body.compact .ms-ico:has(.ms-pic){width:38px;height:38px}
 @media(max-width:760px){body.compact .mode-switch{grid-template-columns:1fr 1fr}}
 .cats.labs.mini{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.cats.labs.mini .cat{min-height:0;padding:7px 30px 7px 10px;flex-direction:column;align-items:flex-start;text-align:left;gap:0;border-radius:12px}.cats.labs.mini .cat img,.cats.labs.mini .cat small,.cats.labs.mini .cat .oldtag{display:none}.cats.labs.mini .cat b{font-size:.88rem;line-height:1.2}.cats.labs.mini .cat .labno{font-size:.68rem}
@@ -4133,17 +4138,21 @@ const stShared = s => (s.hands ? `<div class="artbox"><p class="small-note">${mo
 
 /* ---------- engine ---------- */
 function renderVLab() {
-  const set = labSet(), list = VBENCH.filter(b => b.labs.some(l => set.includes(l)));
+  const set = labSet(), list = BENCH_ONLY ? [VL.bench].filter(Boolean) : VBENCH.filter(b => b.labs.some(l => set.includes(l)));
   P.vlab = P.vlab || {};
   $('vlGrid').classList.toggle('mini', !!VL.bench); $('vlGrid').innerHTML = list.map(b => cardHTML(`data-vlb="${b.id}"`, VL.bench && VL.bench.id === b.id, cardPic(VL_PIC[b.id] || 'modes/vlab'), b.labs.map(l => 'Exp ' + l).join(' · '), b.title, b.blurb, P.vlab[b.id] ? `Finished ${P.vlab[b.id]}×` : 'Not done yet', !!P.vlab[b.id], P.vlab[b.id] ? 'Do it again' : 'Start the lab')).join('');
   if (!VL.bench || !list.includes(VL.bench)) { $('vlArea').innerHTML = ''; return; }
   vlRenderAll();
 }
-function vlStart(id) { VL.run++; VL.mock = false; VL.bench = VBENCH.find(b => b.id === id); VL.s = VL.bench.setup(); VL.step = 0; VL.done = []; VL.sel = null; VL.tries = 0; VL.revealed = false; VL.busy = false; renderVLab(); try { $('vlArea').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {} }
+let BENCH_ONLY = false;
+// tell the study game holding this bench (games/brand/labbench.v1.js) about steps, the finish and the page height
+function benchPost(msg) { if (!BENCH_ONLY || window.parent === window) return; try { window.parent.postMessage(Object.assign({ ddBench: 1, bench: VL.bench ? VL.bench.id : null }, msg), '*'); } catch (e) {} }
+function vlStart(id) { VL.run++; VL.mock = false; VL.bench = VBENCH.find(b => b.id === id); VL.s = VL.bench.setup(); VL.step = 0; VL.done = []; VL.sel = null; VL.tries = 0; VL.revealed = false; VL.busy = false; renderVLab(); if (BENCH_ONLY) { benchPost({ type: 'start' }); return; } try { $('vlArea').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {} }
 function vlRenderAll() {
   const b = VL.bench;
-  $('vlArea').innerHTML = `<div class="vl-head"><h3 class="play-title">${b.title}</h3><button type="button" class="btn" id="vlNew">New run <span data-icon="arrow" aria-hidden="true"></span></button></div><div class="vl-wrap"><div class="vl-scene" id="vlScene"></div><div class="vl-steps" id="vlSteps"></div></div>`;
+  $('vlArea').innerHTML = `<div class="vl-head"><h3 class="play-title">${b.title}</h3>${BENCH_ONLY ? '<button type="button" class="btn" id="vlCalc"><span data-icon="calc" aria-hidden="true"></span> Calculator</button>' : ''}<button type="button" class="btn" id="vlNew">New run <span data-icon="arrow" aria-hidden="true"></span></button></div><div class="vl-wrap"><div class="vl-scene" id="vlScene"></div><div class="vl-steps" id="vlSteps"></div></div>`;
   $('vlNew').onclick = () => vlStart(b.id);
+  if ($('vlCalc')) $('vlCalc').onclick = () => $('calcBtn').click();
   vlScene(); vlSteps(); paintIcons($('vlArea'));
 }
 function vlScene() {
@@ -4226,6 +4235,7 @@ function vlCheck(reveal) {
     paintIcons(fb);
     $('vlNext').onclick = () => { VL.step++; VL.tries = 0; vlScene(); if (VL.step >= b.steps.length || b.steps.slice(VL.step).every(x => x.skip && x.skip(VL.s))) vlFinish(); vlSteps(); };
     box.querySelectorAll('input,.opt').forEach(x => (x.disabled = true)); const c = $('vlCheck'); if (c) c.remove(); const sh = $('vlShow'); if (sh) sh.remove();
+    benchPost({ type: 'step', ok: !!ok && VL.tries === 0, step: st.title });
     try { window.ddTrack && window.ddTrack({ game: 'labpractical', course: '3A', mode: 'Virtual Lab', topic: `${b.title} · ${st.title}`, correct: ok, item: vlItem(b, st), pick: VL.tries === 0 ? (ok ? 0 : 3) : (VL.slip0 || 1), key: 0, ver: 'out1' }); } catch (e) {}
   } else {
     try { if (VL.tries === 0) { const bad = res.find(r => !r.ok); VL.slip0 = bad && bad.valueOk ? 2 : 1; } } catch (e) {}
@@ -4235,7 +4245,7 @@ function vlCheck(reveal) {
   }
   renderStats(); save(); checkAch();
 }
-function vlFinish() { VL.step = VL.bench.steps.length; P.vlab = P.vlab || {}; P.vlab[VL.bench.id] = (P.vlab[VL.bench.id] || 0) + 1; P.xp += 15; renderStats(); save(); checkAch(); try { (window.ddParty&&ddParty.big(),confetti()); } catch (e) {} const card = $('vlGrid').querySelector(`[data-vlb="${VL.bench.id}"] .sc-status`); if (card) { card.textContent = `Finished ${P.vlab[VL.bench.id]}×`; card.classList.add('done'); } }
+function vlFinish() { benchPost({ type: 'done' }); VL.step = VL.bench.steps.length; P.vlab = P.vlab || {}; P.vlab[VL.bench.id] = (P.vlab[VL.bench.id] || 0) + 1; P.xp += 15; renderStats(); save(); checkAch(); try { (window.ddParty&&ddParty.big(),confetti()); } catch (e) {} const card = $('vlGrid').querySelector(`[data-vlb="${VL.bench.id}"] .sc-status`); if (card) { card.textContent = `Finished ${P.vlab[VL.bench.id]}×`; card.classList.add('done'); } }
 
 /* ===================== TI-36X Pro-style calculator =====================
    A practice calculator with the keys this game needs. MathPrint-style entry:
@@ -4579,6 +4589,13 @@ function init() {
     else if (mp && PHET.some(x => x.id === mp[1])) { state.sim = mp[1]; setMode('bench'); }
     else if (mk && labById(mk[1]) && labById(mk[1]).K[mk[2]]) { state.sel = new Set([mk[1]]); state.q = null; setMode('practice'); nextQ({ lab: mk[1], kind: mk[2], wait: 0 }); }
   } catch (e) {}
+  // ?bench=<id> (a study game shows this bench through games/brand/labbench.v1.js): only that Virtual Lab bench.
+  // The student's saved mode is kept, so their next ordinary visit opens where they left it.
+  const bq = (sp.get('bench') || '').trim().toLowerCase();
+  if (bq && VBENCH.some(b => b.id === bq)) {
+    const keep = P.mode; BENCH_ONLY = true; document.body.classList.add('lab-embed', 'bench-only'); setMode('vlab'); vlStart(bq); P.mode = keep; save();
+    if (window.parent !== window) { const tell = () => benchPost({ type: 'height', h: Math.ceil(document.querySelector('.wrap').getBoundingClientRect().bottom) + 8 }); try { new ResizeObserver(tell).observe(document.body); } catch (e) {} window.addEventListener('load', tell); tell(); }
+  }
   // embedded in a textbook page with one lab chosen (?mode=bench|vlab&labs=..): skip the intro and mode cards so the lab cards are on top
   let inFrame = false; try { inFrame = window.self !== window.top; } catch (e) { inFrame = true; }
   if ((inFrame || sp.get('embed') === '1') && ['bench', 'vlab'].includes(m) && linkLabs.length) document.body.classList.add('lab-embed');
