@@ -672,6 +672,7 @@ body.mock-on .topbar{position:relative}
 <script src="https://itsdrdan.github.io/games/brand/icons.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/party.v1.js" defer></script>
+<script src="https://itsdrdan.github.io/games/brand/mathfmt.v1.js"></script><!-- shared OpenStax-style equations (never edited; a change is a new version) -->
 <script src="classes.js"></script>
 <script>if (!window.SR_CLASSES) document.write('<script src="https://itsdrdan.github.io/labpractical/classes.js"><\/script>');</script>
 </head>
@@ -3039,12 +3040,51 @@ const ptBox = () => `<details class="ptbox"><summary>Periodic table (Yellow Shee
 const GS_SRC = 'assets/green-sheet-solubility.webp';
 const solBox = () => `<details class="ptbox gsbox"><summary>Solubility rules (Green Sheet)</summary><div class="pt-scroll"><img class="pt-img gs-img" src="${GS_SRC}" alt="Green Sheet: solubility in water, strong acids and bases, gas evolution reactions" loading="lazy"></div><a class="pt-full" href="${GS_SRC}" target="_blank" rel="noopener">Open full size</a></details>`;
 const needsSol = q => q.gs !== false && (q.gs || /solubility|green sheet|insoluble/i.test(`${q.prompt} ${q.hint || ''}`));
+/*MATHFMT-START*/
+/* ---------- OpenStax-style math (shared games/brand/mathfmt.v1.js), display only ----------
+   mts(): italic variables + stacked fractions (prompts, equation chips, data tables, hints, notes).
+   mdisp(): the same, plus each math line of a worked answer on its own centered line.
+   Grading, answer keys and setupHint() always read the plain q.solution / q.hint; only what goes on screen changes. */
+if (window.ddMath) ddMath.config({ vars: ['q', 'm', 'c', 'V', 'd', 'n', 'P', 'T', 'R', 'M', 'λ', 'ν', 'E', 'h', 'r', 'l', 'w', 'x', 'y'], delta: 'TH', coef: ['x'],
+  prose: ['bonded', 'lone', 'electron', 'electrons', 'valence', 'geometry', 'keep'] });
+const DV = x => `<i class="dd-v">${x}</i>`;
+function mathFix(h) {
+  return h
+    /* a unit right after a power of ten is not a variable: 10<sup>8</sup> m/s, 10⁻⁹ m, 10<sup>−12</sup> M */
+    .replace(/((?:<\/sup>|[⁰¹²³⁴⁵⁶⁷⁸⁹]) )<i class="dd-v">([mM])<\/i>(?![A-Za-z])/g, '$1$2')
+    /* letters that run together are a product of variables only for PV, nRT, nT, hc, λν; anything else is a word or unit (cm, nm, Mn, dry, why) */
+    .replace(/(?:<i class="dd-v">[^<]<\/i>){2,}/g, r => { const w = r.replace(/<[^>]+>/g, ''); return ['PV', 'nRT', 'nR', 'RT', 'nT', 'hc', 'λν'].includes(w) ? r : w; })
+    /* labels, not variables: m/v %, E notation, P (phosphorus) in N/P, a quoted first letter */
+    .replace(/<i class="dd-v">m<\/i>\/v/g, 'm/v').replace(/<i class="dd-v">E<\/i> notation/g, 'E notation')
+    .split('N/' + DV('P')).join('N/P').split('Group ' + DV('E')).join('Group E').replace(/“<i class="dd-v">([A-Za-z])<\/i>”/g, '“$1”')
+    /* a product of variables in parentheses is not a phase label: PV/(nT) */
+    .split('/(nT)').join('/(' + DV('n') + DV('T') + ')')
+    /* element symbols in a formula: any letter that takes a number subscript (P<sub>4</sub>, Mn<sub>3</sub>P<sub>2</sub>) */
+    .replace(/<i class="dd-v">([A-Za-z])<\/i>(?=<sub>\d)/g, '$1');
+}
+const mts = h => (window.ddMath && h ? mathFix(ddMath.ts(h)) : h);
+/* disp() treats "; " as a sentence end and drops it: keep the semicolon, inside the centered line when it closes one */
+function mdisp(h) {
+  if (!window.ddMath || !h) return h;
+  /* true when the text ends with the close of its last centered line (walk its spans to where it closes) */
+  const endsEq = a => { const i = a.lastIndexOf('<span class="dd-eq">'); if (i < 0) return false; let d = 0; for (const m of a.slice(i).matchAll(/<(\/?)span\b[^>]*>/g)) { d += m[1] ? -1 : 1; if (!d) return i + m.index + m[0].length === a.length; } return false; };
+  /* a long sum or a "mol NaOH ÷ 0.01926 L" step with no = or × to break at may also wrap before + or ÷ on a phone */
+  const plus = t => t.replace(/<span class="dd-nw">((?:(?!<\/?span)[\s\S])*)<\/span>/g, (m, c) => c.replace(/<[^>]+>/g, '').length > 26 && / [+÷] /.test(c) ? c.split(/ (?=[+÷] )/).map(x => `<span class="dd-nw">${x}</span>`).join(' ') : m);
+  /* "… = 0.12931 mol; ÷ 0.05000 L = 2.586 M" carries on the same centered line */
+  return plus(mathFix(String(h).split(/(?<!&[a-z#0-9]+);\s+/).reduce((a, raw, i) => {
+    if (!i) return ddMath.disp(raw);
+    if (!endsEq(a)) return a + '; ' + ddMath.disp(raw);
+    if (/^[÷×] /.test(raw) && !/<br|<div/.test(raw)) return a.replace(/<\/span><\/span>$/, ';</span> <span class="dd-nw">' + ddMath.ts(raw.replace(/\.\s*$/, '')) + '</span></span>');
+    return a.replace(/<\/span><\/span>$/, ';</span></span>') + ddMath.disp(raw);
+  }, '')));
+}
+/*MATHFMT-END*/
 /* ---------- rendering a question and its answer parts ---------- */
 function qHTML(q, opt = {}) {
-  let t = `<p class="prompt">${q.prompt}</p>`;
-  if (q.eq) t += `<div class="eqline">${q.eq}</div>`;
+  let t = `<p class="prompt">${mts(q.prompt)}</p>`;
+  if (q.eq) t += `<div class="eqline">${mts(q.eq)}</div>`;
   if (q.art && !(q.live && mock && mock.phase !== 'done')) t += `<div class="artbox">${q.art}</div>`;
-  if (q.ref) t += `<div class="ref">${q.ref}</div>`;
+  if (q.ref) t += `<div class="ref">${mts(q.ref)}</div>`;
   if (q.cab) t += cabBox();
   if (q.pt !== false && (q.pt || /g\/mol|molar mass/i.test(`${q.prompt} ${q.hint || ''} ${q.solution || ''}`))) t += ptBox();
   if (needsSol(q)) t += solBox();
@@ -3153,7 +3193,7 @@ function newQuestion(force) {
   $('playTitle').textContent = 'Practice';
   $('labTag').textContent = labTitle(lab); $('topicTag').textContent = q.tag; $('againTag').hidden = !q.again; $('againBtn').hidden = true;
   $('qBox').innerHTML = qHTML(q); $('qParts').innerHTML = partsHTML(q.parts, 'pq', false);
-  $('feedback').className = 'feedback'; $('feedback').innerHTML = ''; $('hintBox').hidden = true; if (lvl() === 'beg' && q.skill === 'calc' && q.hint) { $('hintBox').hidden = false; $('hintBox').innerHTML = `<b>Beginner tip:</b> ${q.hint}`; } $('nextBtn').hidden = true; $('checkBtn').hidden = false;
+  $('feedback').className = 'feedback'; $('feedback').innerHTML = ''; $('hintBox').hidden = true; if (lvl() === 'beg' && q.skill === 'calc' && q.hint) { $('hintBox').hidden = false; $('hintBox').innerHTML = `<b>Beginner tip:</b> ${mts(q.hint)}`; } $('nextBtn').hidden = true; $('checkBtn').hidden = false;
   $('simBtn').hidden = !PHET.some(s => s.labs.includes(lab));
   $('vlBtn').hidden = !VBENCH.some(b => b.labs.includes(lab));
   setVideoFor(q.video, lab);
@@ -3165,7 +3205,7 @@ function markParts(root, res, parts, reveal) {
     let note = r.ok ? r.warn || '' : r.note || (r.valueOk === false ? 'Check this value.' : 'Not this one. Try again.');
     el.querySelectorAll('input,select').forEach(x => x.setAttribute('aria-invalid', r.ok ? 'false' : 'true'));
     if (reveal && !r.ok) note = `Answer: <b>${partAns(parts[i])}</b>` + (r.note ? ` · ${r.note}` : '');
-    el.querySelector('.pnote').innerHTML = note;
+    el.querySelector('.pnote').innerHTML = mts(note);
     if (parts[i].type === 'choice') el.querySelectorAll('.opt').forEach(b => { b.classList.remove('right', 'wrong'); if (b.classList.contains('sel')) b.classList.add(r.ok ? 'right' : 'wrong'); });
   });
 }
@@ -3181,7 +3221,7 @@ function check() {
     let xp = 10 + (state.tries === 0 ? 5 : 0) + (!state.helped ? 5 : 0); P.streak++; P.best = Math.max(P.best, P.streak);
     if (!state.logged) { P.tried++; bumpLab(q.lab, true); ddLog('Practice', q, state.tries === 0); state.logged = true; }
     P.correct++; P.xp += xp; P.skill[q.skill] = (P.skill[q.skill] || 0) + 1;
-    fb.className = 'feedback good'; fb.innerHTML = `${tock('correct', 'fb-tock')}<b>Nice work!</b> <span class="xp-pop">+${xp} XP</span>${recordType(q, state.tries === 0 && !state.helped ? 2 : 1)}${res.some(r => r.warn) ? '<div class="pnote" style="background:#fff3c4;color:#7a5a00;border-radius:8px;padding:6px 10px;margin-top:6px;font-weight:700">Your number is right. Fix the sig figs or decimal places (the box marked !): the practical takes points off for them.</div>' : ''}<div class="sol">${q.solution}</div>`;
+    fb.className = 'feedback good'; fb.innerHTML = `${tock('correct', 'fb-tock')}<b>Nice work!</b> <span class="xp-pop">+${xp} XP</span>${recordType(q, state.tries === 0 && !state.helped ? 2 : 1)}${res.some(r => r.warn) ? '<div class="pnote" style="background:#fff3c4;color:#7a5a00;border-radius:8px;padding:6px 10px;margin-top:6px;font-weight:700">Your number is right. Fix the sig figs or decimal places (the box marked !): the practical takes points off for them.</div>' : ''}<div class="sol">${mdisp(q.solution)}</div>`;
     finish(state.tries > 0 || state.helped);
   } else {
     state.tries++;
@@ -3199,7 +3239,7 @@ function showSolution() {
   P.streak = 0; state.helped = true;
   const vals = readParts($('qParts'), q.parts), res = gradeAll(q.parts, vals, false);
   markParts($('qParts'), res.map(r => (r.empty ? { ok: false, note: '' } : r)), q.parts, true);
-  const fb = $('feedback'); fb.className = 'feedback info'; fb.innerHTML = `${tock('thinking', 'fb-tock')}<b>Here’s how to do it:</b><div class="sol">${q.solution}</div>${recordType(q, 0)}`;
+  const fb = $('feedback'); fb.className = 'feedback info'; fb.innerHTML = `${tock('thinking', 'fb-tock')}<b>Here’s how to do it:</b><div class="sol">${mdisp(q.solution)}</div>${recordType(q, 0)}`;
   finish(true); renderStats(); save();
 }
 
@@ -3378,7 +3418,7 @@ function turnIn() {
     if (q.lab !== 'gen') { bumpLab(q.lab, pts >= 10); const bad = res.filter(r => !r.ok); ddLog('Mock Practical', q, pts >= 10, !bad.length ? '' : res.every(r => r.empty) ? 'blank' : bad.some(r => r.valueOk === false) ? 'value' : bad.every(r => r.valueOk) ? 'precision-or-units' : slipOf(q.parts, res) || 'value'); }
     if (pts >= 10) P.skill[q.skill] = (P.skill[q.skill] || 0) + 1; else if (q.lab !== 'gen') queueRedo(q.lab, q.kind, 0);
     const lines = q.parts.map((p, k) => { const v = vals[k] || {}, r = res[k]; const mineTxt = p.type === 'choice' ? (String(v.val || '').startsWith('T:') ? tv(v.val) : v.val !== '' && v.val != null ? p.options[+v.val] : '') : v.val; const share = 10 * (p.w || 1) / q.parts.reduce((a, b) => a + (b.w || 1), 0), bdTxt = r && r.bd ? ` <small class="bd">${r.bd.map(b => `${b[0]} ${+(b[1] * share).toFixed(1)}/${+(b[2] * share).toFixed(1)}`).join(' · ')}</small>` : p.type === 'eq' && r ? ` <small class="bd">Equation ${+(r.score * share).toFixed(1)}/${+share.toFixed(1)} (reactants 1 · products 3 · balanced 1 · phases 1, out of 6)</small>` : ''; return `<div>${p.label ? p.label + ': ' : ''}<span class="myans">You wrote: ${mineTxt ? esc(String(mineTxt).replace(/<[^>]+>/g, '')) : '<i>blank</i>'}${v.unit ? ' ' + esc(v.unit) : ''}</span> · Answer: <b>${partAns(p)}</b>${r && !r.ok && r.note ? ` <small>(${r.note})</small>` : ''}${bdTxt}</div>`; }).join('');
-    return `<div class="rrow ${pts >= 10 ? 'full' : pts > 0 ? 'part' : 'zero'}"><div class="top"><span>Station ${i + 1} · ${s.title}</span><span class="pts">${pts} / 10</span></div>${lines}<details><summary>Show the question and the worked answer</summary>${stShared(s)}${qHTML(q)}<div class="sol">${q.solution}</div>${q.lab !== 'gen' ? `<p><button type="button" class="link-btn" data-practice="${q.lab}">Practice Exp ${q.lab}</button></p>` : ''}</details></div>`;
+    return `<div class="rrow ${pts >= 10 ? 'full' : pts > 0 ? 'part' : 'zero'}"><div class="top"><span>Station ${i + 1} · ${s.title}</span><span class="pts">${pts} / 10</span></div>${lines}<details><summary>Show the question and the worked answer</summary>${stShared(s)}${qHTML(q)}<div class="sol">${mdisp(q.solution)}</div>${q.lab !== 'gen' ? `<p><button type="button" class="link-btn" data-practice="${q.lab}">Practice Exp ${q.lab}</button></p>` : ''}</details></div>`;
   }).join('');
   total = Math.round(total * 10) / 10; const maxPts = 10 * mock.stations.length, pct = Math.round(total / maxPts * 100);
   P.mocks++; P.bestMock = Math.max(P.bestMock || 0, pct); P.versions[mock.ver] = 1; P.xp += pct; renderStats(); save(); checkAch();
@@ -4494,7 +4534,7 @@ function bind() {
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('calcDock').hidden && !document.querySelector('dialog[open]')) closeCalc(); if (e.key === 'Enter' && e.target.matches('#qParts input')) { e.preventDefault(); if (e.repeat) return; state.done ? nextQ() : check(); } });
   $('checkBtn').onclick = check; $('nextBtn').onclick = () => nextQ(); $('againBtn').onclick = () => { const q = state.q; if (q) nextQ({ lab: q.lab, kind: q.kind }); };
   $('skipBtn').onclick = () => newQuestion();
-  $('hintBtn').onclick = () => { const q = state.q; if (!q) return; state.helped = true; const h = $('hintBox'), s2 = setupHint(q); state.hintN = Math.min((state.hintN || 0) + 1, s2 ? 2 : 1); h.hidden = false; h.innerHTML = `<b>Hint${s2 ? ' 1' : ''}:</b> ${q.hint}` + (state.hintN > 1 ? `<div class="hint2"><b>Hint 2, the setup:</b> ${s2}<br><span class="small-note">You finish it: do the arithmetic, then round to the right sig figs.</span></div>` : ''); $('hintBtn').lastChild.textContent = s2 && state.hintN === 1 ? 'More help' : 'Hint'; if (state.hintN > 1) try { h.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} };
+  $('hintBtn').onclick = () => { const q = state.q; if (!q) return; state.helped = true; const h = $('hintBox'), s2 = setupHint(q); state.hintN = Math.min((state.hintN || 0) + 1, s2 ? 2 : 1); h.hidden = false; h.innerHTML = `<b>Hint${s2 ? ' 1' : ''}:</b> ${mts(q.hint)}` + (state.hintN > 1 ? `<div class="hint2"><b>Hint 2, the setup:</b> ${mdisp(s2)}<br><span class="small-note">You finish it: do the arithmetic, then round to the right sig figs.</span></div>` : ''); $('hintBtn').lastChild.textContent = s2 && state.hintN === 1 ? 'More help' : 'Hint'; if (state.hintN > 1) try { h.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} };
   $('solBtn').onclick = showSolution;
   $('vlBtn').onclick = () => { const b = VBENCH.find(x => x.labs.includes(state.q.lab)); if (b) { setMode('vlab'); vlStart(b.id); } };
   $('simBtn').onclick = () => { const s = PHET.find(x => x.labs.includes(state.q.lab)); if (s) { state.sim = s.id; setMode('bench'); try { $('benchView').scrollIntoView({ block: 'start' }); } catch (e) {} } };
