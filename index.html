@@ -3061,20 +3061,11 @@ function mathFix(h) {
     .replace(/<i class="dd-v">([A-Za-z])<\/i>(?=<sub>\d)/g, '$1');
 }
 const mts = h => (window.ddMath && h ? mathFix(ddMath.ts(h)) : h);
-/* disp() treats "; " as a sentence end and drops it: keep the semicolon, inside the centered line when it closes one */
 function mdisp(h) {
   if (!window.ddMath || !h) return h;
-  /* true when the text ends with the close of its last centered line (walk its spans to where it closes) */
-  const endsEq = a => { const i = a.lastIndexOf('<span class="dd-eq">'); if (i < 0) return false; let d = 0; for (const m of a.slice(i).matchAll(/<(\/?)span\b[^>]*>/g)) { d += m[1] ? -1 : 1; if (!d) return i + m.index + m[0].length === a.length; } return false; };
   /* a long sum or a "mol NaOH ÷ 0.01926 L" step with no = or × to break at may also wrap before + or ÷ on a phone */
   const plus = t => t.replace(/<span class="dd-nw">((?:(?!<\/?span)[\s\S])*)<\/span>/g, (m, c) => c.replace(/<[^>]+>/g, '').length > 26 && / [+÷] /.test(c) ? c.split(/ (?=[+÷] )/).map(x => `<span class="dd-nw">${x}</span>`).join(' ') : m);
-  /* "… = 0.12931 mol; ÷ 0.05000 L = 2.586 M" carries on the same centered line */
-  return plus(mathFix(String(h).split(/(?<!&[a-z#0-9]+);\s+/).reduce((a, raw, i) => {
-    if (!i) return ddMath.disp(raw);
-    if (!endsEq(a)) return a + '; ' + ddMath.disp(raw);
-    if (/^[÷×] /.test(raw) && !/<br|<div/.test(raw)) return a.replace(/<\/span><\/span>$/, ';</span> <span class="dd-nw">' + ddMath.ts(raw.replace(/\.\s*$/, '')) + '</span></span>');
-    return a.replace(/<\/span><\/span>$/, ';</span></span>') + ddMath.disp(raw);
-  }, '')));
+  return plus(mathFix(ddMath.disp(h)));
 }
 /*MATHFMT-END*/
 /* ---------- rendering a question and its answer parts ---------- */
