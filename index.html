@@ -3057,8 +3057,6 @@ function mathFix(h) {
     /* labels, not variables: m/v %, E notation, P (phosphorus) in N/P, a quoted first letter */
     .replace(/<i class="dd-v">m<\/i>\/v/g, 'm/v').replace(/<i class="dd-v">E<\/i> notation/g, 'E notation')
     .split('N/' + DV('P')).join('N/P').split('Group ' + DV('E')).join('Group E').replace(/“<i class="dd-v">([A-Za-z])<\/i>”/g, '“$1”')
-    /* a product of variables in parentheses is not a phase label: PV/(nT) */
-    .split('/(nT)').join('/(' + DV('n') + DV('T') + ')')
     /* element symbols in a formula: any letter that takes a number subscript (P<sub>4</sub>, Mn<sub>3</sub>P<sub>2</sub>) */
     .replace(/<i class="dd-v">([A-Za-z])<\/i>(?=<sub>\d)/g, '$1');
 }
