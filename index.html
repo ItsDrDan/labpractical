@@ -2969,6 +2969,8 @@ const LAB_VIDEOS = { '0a': ['practical1', 'sigfig'], '1a': ['measure', 'displace
 
 /* ===================== Station Rotation: game UI ===================== */
 const $ = id => document.getElementById(id);
+/* labs with no tile art: show the badge directly (no 404) */
+const NO_LAB_ART = new Set(['2a']);
 const BADGE = n => `https://itsdrdan.github.io/games/brand/badges/${n}.webp`;
 // Tock, the stopwatch mascot: idle, thinking, correct, oops, victory
 const tock = (m, cls = '') => `<img class="tock ${cls}" src="assets/mascot/tock-${m}.webp" alt="" aria-hidden="true" onerror="this.remove()">`;
@@ -3123,7 +3125,7 @@ const partAns = p => (p.type === 'choice' ? (p.ans || p.options[p.ok]) : p.ans !
 /* ---------- practice mode ---------- */
 function renderLabTiles() {
   const set = labSet();
-  $('labTiles').classList.toggle('mini', !!state.mini); if ($('bigTiles')) { $('bigTiles').hidden = !state.mini; $('bigTiles').onclick = () => { state.mini = false; renderLabTiles(); }; } $('labTiles').innerHTML = set.map(id => { const l = labById(id), on = state.sel.has(id), s = P.lab[id]; return `<button type="button" class="cat${on ? ' on' : ''}${l.cur ? '' : ' old'}" data-lab="${id}" aria-pressed="${on}"><span class="tick" aria-hidden="true">${on ? ico('check') : ''}</span><img src="assets/labs/${id}.webp" onerror="this.onerror=null;this.src='${BADGE(l.badge)}'" alt="" loading="lazy"><span class="labno">Exp ${id}</span><b>${l.name}</b><small>${l.blurb}</small>${l.cur || !['all', 'custom', 'dan'].includes(labPick().kind) ? '' : `<span class="oldtag">${l.other ? 'not on Dr. Dan’s list' : 'earlier manual'}</span>`}${tileMeter(id)}</button>`; }).join('');
+  $('labTiles').classList.toggle('mini', !!state.mini); if ($('bigTiles')) { $('bigTiles').hidden = !state.mini; $('bigTiles').onclick = () => { state.mini = false; renderLabTiles(); }; } $('labTiles').innerHTML = set.map(id => { const l = labById(id), on = state.sel.has(id), s = P.lab[id]; return `<button type="button" class="cat${on ? ' on' : ''}${l.cur ? '' : ' old'}" data-lab="${id}" aria-pressed="${on}"><span class="tick" aria-hidden="true">${on ? ico('check') : ''}</span><img src="${NO_LAB_ART.has(id) ? BADGE(l.badge) : `assets/labs/${id}.webp`}" onerror="this.onerror=null;this.src='${BADGE(l.badge)}'" alt="" loading="lazy"><span class="labno">Exp ${id}</span><b>${l.name}</b><small>${l.blurb}</small>${l.cur || !['all', 'custom', 'dan'].includes(labPick().kind) ? '' : `<span class="oldtag">${l.other ? 'not on Dr. Dan’s list' : 'earlier manual'}</span>`}${tileMeter(id)}</button>`; }).join('');
 }
 /* ---------- mastery: which question types are solid, and which come back for a second look ---------- */
 const famKey = (lab, kind) => lab + '.' + kind;
