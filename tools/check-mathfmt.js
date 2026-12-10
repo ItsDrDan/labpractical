@@ -8,6 +8,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..'), N = +process.argv[2] || 25;
 const ddMath = require('../../games/brand/mathfmt.v1.js');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+if (/\(\?<[=!]/.test(html)) { console.log('FAIL index.html has a regex lookbehind: iOS Safari before 16.4 cannot parse it and the whole script fails'); process.exit(1); }
 const a = html.indexOf('/*MATHFMT-START*/'), b = html.indexOf('/*MATHFMT-END*/');
 if (a < 0 || b < 0) { console.error('MATHFMT markers not found in index.html'); process.exit(1); }
 const sb = { window: { ddMath }, ddMath, String, Math };

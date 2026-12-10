@@ -2211,7 +2211,8 @@ const DIR3 = {
   none: { kw: [['no change', 'unchanged', ' same', 'no effect', 'not change', 'not affect', 'doesn t change', 'does not change', 'won t change', 'unaffected', 'stays', 'nothing']], nokw: [' high', ' low', 'bigger', 'smaller', 'increas', 'decreas'] }
 };
 // ---- per-choice feedback: why a wrong choice is wrong (works for picked and typed answers) ----
-const sentencesOf = html => String(html).split(/(?<=\.)\s+(?=[A-Z<])/);
+// sentencesOf: split after a "." at the spaces before a capital letter or a tag (an exec loop, not a regex lookbehind: iOS Safari < 16.4 cannot parse one, and then the whole script fails)
+const sentencesOf = html => { const s = String(html), out = [], re = /\.\s+(?=[A-Z<])/g; let last = 0, m; while ((m = re.exec(s))) { out.push(s.slice(last, m.index + 1)); last = re.lastIndex; } out.push(s.slice(last)); return out; };
 function attachWhy(p, wrongs) { // wrongs: [[option text, why, typed keywords]]
   p.why = {}; p.whyKw = [];
   wrongs.forEach(([txt, why, kw]) => { const i = p.options.indexOf(txt); if (i >= 0) p.why[i] = why; if (kw && kw.length) p.whyKw.push([kw, why]); });
