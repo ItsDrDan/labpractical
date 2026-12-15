@@ -4639,5 +4639,20 @@ body.lab-embed .dd-steps,body.lab-embed .dd-tips,body.compact .dd-steps,body.com
 #play .actions [hidden],#checkBtn[hidden],#nextBtn[hidden]{display:none!important}
 .play-head #skipBtn{flex:none}.next-row{align-items:center}
 @media(max-width:760px){.check-row #checkBtn{flex:1 1 100%}}
+
+/* Desktop layout (1100 px and wider): in Practice by Lab the lab picker runs down the left and the question sits beside it. Phones and tablets are unchanged. */
+@media(min-width:1100px){
+.wrap:has(>#practiceView:not([hidden])){max-width:1380px}
+#practiceView:not([hidden]){display:grid;grid-template-columns:340px minmax(0,1fr);column-gap:22px;align-items:start}
+#practiceView>*{grid-column:2;min-width:0}
+#practiceView>.chooser{grid-column:1;grid-row:1/span 4;margin-top:0}
+#practiceView>#play{grid-row:1;margin-top:0}
+#practiceView .cats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+#practiceView .cat{min-height:0;padding:10px 8px}
+#practiceView .cat img{width:52px;height:52px}
+#practiceView .cat b{font-size:.98rem}
+#practiceView .cat small{font-size:.78rem}
+#practiceView .lvlpick{flex-wrap:wrap}
+}
 </style>
 </body></html>
