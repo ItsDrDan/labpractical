@@ -717,7 +717,7 @@ body.mock-on .topbar{position:relative}
     <button type="button" class="vbtn vr" data-v="R">Surprise me<small>like on the real day</small></button>
    </div>
    <h2 class="pick-title" style="margin:4px 0 0"><span class="stepnum">2</span>Timer</h2>
-   <div class="timerpick" id="timerpick"><button type="button" class="chip on" data-t="real">Real: 4 min per station + 1 min to rotate</button><button type="button" class="chip" data-t="off">No timer</button></div>
+   <div class="timerpick" id="timerpick"><button type="button" class="chip on" data-t="real">Real: 4 min per station + 1 min to rotate</button><button type="button" class="chip" data-t="ext">♿ Extended (1.5×): 6 min per station</button><button type="button" class="chip" data-t="off">No timer</button></div>
    <ul class="rules-mini"><li>Every station shows Versions A, B and C. <b>Only answer your version.</b></li><li>When time is up, pens down and rotate. You get time at the end to finish your work.</li><li>10 stations: 8 of your labs, plus 2 general stations (equipment names and measurements). The labs rotate, so every lab comes up as you take more mocks.</li><li>Answers are free response: numbers, units and sig figs all count.</li></ul>
    <div class="start-row"><button type="button" class="btn primary dd-btn" id="mockStart">Start the practical <span data-icon="arrow" aria-hidden="true"></span></button></div>
   </div>
@@ -3364,9 +3364,9 @@ function renderStation() {
   const i = stationIdx(), s = mock.stations[i], n = mock.stations.length;
   const vers = 'ABC'.split('').map(V => { const q = s.versions[V]; return `<section class="ver"><span class="vtag v${V.toLowerCase()}">Version ${V}</span>${qHTML(q, { mock: true })}</section>`; }).join('');
   const mine = s.versions[mock.ver];
-  $('mockRun').innerHTML = mockBar(`Station ${i + 1} of ${n}`, mock.timer === 'off' ? '––:––' : '4:00') +
+  $('mockRun').innerHTML = mockBar(`Station ${i + 1} of ${n}`, mock.timer === 'off' ? '––:––' : fmtClock(240 * mockX())) +
     `<div class="station"><h2>Station ${i + 1} · ${s.title}${s.lab !== 'gen' ? ` <small class="tag">Exp ${s.lab}</small>` : ''}</h2>${s.hands ? '<div class="vl-scene mock-hands" id="vlScene"></div>' : s.shared ? `<div class="artbox">${s.shared}</div>` : ''}${vers}
-    <div class="sheet"><h3>Answer sheet · Station ${i + 1} · <span class="vtag v${mock.ver.toLowerCase()}">Version ${mock.ver}</span>${mock.timer === 'real' ? '<span class="clock" id="clock2" aria-hidden="true">4:00</span>' : ''}</h3><div class="parts">${partsHTML(mine.parts, 'm' + i, true, mock.answers[i])}</div>
+    <div class="sheet"><h3>Answer sheet · Station ${i + 1} · <span class="vtag v${mock.ver.toLowerCase()}">Version ${mock.ver}</span>${mock.timer !== 'off' ? `<span class="clock" id="clock2" aria-hidden="true">${fmtClock(240 * mockX())}</span>` : ''}</h3><div class="parts">${partsHTML(mine.parts, 'm' + i, true, mock.answers[i])}</div>
     <p class="note-small">${mine.parts.some(p => p.type === 'num' && p.unit) ? 'Write your number, then its unit. Sig figs count. ' : ''}Short on time? Finish the math during wrap-up at the end.</p>
     <div class="check-row"><button type="button" class="btn primary" id="doneStation">${mock.pos === n - 1 ? 'Done: go to wrap-up' : 'Done: rotate to the next station'} <span data-icon="arrow" aria-hidden="true"></span></button></div></div></div>`;
   VL.run++; if (s.hands) { VL.bench = s.hands.bench; VL.s = s.hands.s; VL.step = 99; VL.mock = true; VL.sel = null; VL.busy = false; vlScene(); }
@@ -3375,10 +3375,12 @@ function renderStation() {
   bindQuit();
   toQuestion($('mockView'));
   try { const h = $('mockRun').querySelector('.station h2'); h.tabIndex = -1; h.focus({ preventScroll: true }); } catch (e) {}
-  if (mock.timer === 'real') { mock.deadline = Date.now() + 240000; tick = setInterval(() => { const left = (mock.deadline - Date.now()) / 1000; const c = $('clock'), c2 = $('clock2'); if (c2) { c2.textContent = fmtClock(left) + (left < 30 ? ' left' : ''); c2.classList.toggle('low', left < 30); } if (c) { c.textContent = fmtClock(left); c.classList.toggle('low', left < 30); } if (left <= 0) endStation(true); }, 250); }
+  if (mock.timer !== 'off') { mock.deadline = Date.now() + 240000 * mockX(); tick = setInterval(() => { const left = (mock.deadline - Date.now()) / 1000; const c = $('clock'), c2 = $('clock2'); if (c2) { c2.textContent = fmtClock(left) + (left < 30 ? ' left' : ''); c2.classList.toggle('low', left < 30); } if (c) { c.textContent = fmtClock(left); c.classList.toggle('low', left < 30); } if (left <= 0) endStation(true); }, 250); }
 }
 function bindQuit() { let armed = 0; const b = $('quitMock'); if (!b) return; b.onclick = () => { if (!armed) { armed = 1; b.textContent = 'Tap again to quit'; setTimeout(() => { armed = 0; if (b) b.textContent = 'Quit'; }, 3500); return; } quitMock(); }; }
 function quitMock() { clearInterval(tick); mock = null; VL.mock = false; VL.bench = null; document.body.classList.remove('mock-on', 'v-a', 'v-b', 'v-c'); $('mockRun').hidden = true; $('mockRun').innerHTML = ''; $('mockSetup').hidden = false; $('modes').hidden = false; $('intro').hidden = false; $('labset').hidden = false; $('progressSec').hidden = false; $('videoSection').hidden = false; const r = document.querySelector('.rotate'); if (r) r.remove(); }
+/* ♿ extended time (equity audit 2026-12-15): 'ext' = 1.5× (6 min per station, 7:30 wrap-up), for DSPS time-and-a-half */
+const mockX = () => (mock.timer === 'ext' ? 1.5 : 1);
 function endStation(timeUp) {
   clearInterval(tick); saveCurrent();
   const n = mock.stations.length;
@@ -3397,11 +3399,11 @@ function endStation(timeUp) {
 function startWrap() {
   clearInterval(tick); mock.phase = 'wrap';
   const rows = mock.stations.map((s, i) => { const q = s.versions[mock.ver]; return `<div class="wrow" data-st="${i}"><details${i === 0 ? '' : ''}><summary>Station ${i + 1} · ${s.title}: show the Version ${mock.ver} question</summary>${stShared(s)}${qHTML(q, { mock: true })}</details><div class="parts">${partsHTML(q.parts, 'w' + i, true, mock.answers[i])}</div></div>`; }).join('');
-  $('mockRun').innerHTML = mockBar('Wrap-up: finish your work', mock.timer === 'off' ? '––:––' : '5:00') + `<div class="station wrapup"><h2>Wrap-up</h2><p class="small-note">Finish any math and fill in blanks. Then turn in your answer sheet.</p>${rows}<div class="check-row"><button type="button" class="btn primary" id="turnIn">Turn in my answer sheet <span data-icon="check" aria-hidden="true"></span></button></div></div>`;
+  $('mockRun').innerHTML = mockBar('Wrap-up: finish your work', mock.timer === 'off' ? '––:––' : fmtClock(300 * mockX())) + `<div class="station wrapup"><h2>Wrap-up</h2><p class="small-note">Finish any math and fill in blanks. Then turn in your answer sheet.</p>${rows}<div class="check-row"><button type="button" class="btn primary" id="turnIn">Turn in my answer sheet <span data-icon="check" aria-hidden="true"></span></button></div></div>`;
   paintIcons($('mockRun')); bindQuit();
   $('turnIn').onclick = turnIn;
   toQuestion($('mockView'));
-  if (mock.timer === 'real') { const until = Date.now() + 300000; tick = setInterval(() => { const left = (until - Date.now()) / 1000; const c = $('clock'); if (c) { c.textContent = fmtClock(left); c.classList.toggle('low', left < 30); } if (left <= 0) turnIn(); }, 250); }
+  if (mock.timer !== 'off') { const until = Date.now() + 300000 * mockX(); tick = setInterval(() => { const left = (until - Date.now()) / 1000; const c = $('clock'); if (c) { c.textContent = fmtClock(left); c.classList.toggle('low', left < 30); } if (left <= 0) turnIn(); }, 250); }
 }
 function turnIn() {
   if (!mock || mock.phase === 'done') return;
@@ -4618,7 +4620,7 @@ function tourInit() {
       ['.dd-tips', '<b>More tips</b> has the rest of the how-to, and the switch that turns <b>smart typing</b> on or off.'],
       ['#play .actions', '<b>💡 Hint</b> gives a clue (tap twice for the setup). <b>👀 Show answer</b> shows the worked answer. After you finish, <b>Next question</b> shows up right under the feedback.'],
       ['#skipBtn', 'Want a different question? Tap <b>Skip ↻</b>.'],
-      ['#vpick', 'Pick your answer sheet: <b>Version A</b>, <b>B</b>, <b>C</b> or <b>Surprise me</b>. Then the timer, then <b>Start the practical</b>. After you turn it in, you can run the <b>same stations</b> as the other versions.'],
+      ['#vpick', 'Pick your answer sheet: <b>Version A</b>, <b>B</b>, <b>C</b> or <b>Surprise me</b>. Then the timer (♿ <b>Extended 1.5×</b> for DSPS time-and-a-half), then <b>Start the practical</b>. After you turn it in, you can run the <b>same stations</b> as the other versions.'],
       ['#progressSec', 'Your progress by lab and your achievements. Saved on this device.'],
       ['#videoSection', '<b>Learn with Dr. Dan</b>: short review videos.']] });
 }
