@@ -1,6 +1,11 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Station Rotation • CHEM 3A Lab Practical • Dr. Dan</title>
+<meta property="og:title" content="Station Rotation • CHEM 3A Lab Practical • Dr. Dan">
+<meta property="og:description" content="CHEM 3A lab practical practice: a timed mock practical with Version A, B and C stations, practice by lab, and PhET simulations. Read glassware, name equipment, and work up lab data.">
+<meta property="og:image" content="https://itsdrdan.github.io/games/assets/games/labpractical.webp">
+<meta property="og:image:width" content="1024"><meta property="og:image:height" content="1024">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="CHEM 3A lab practical practice: a timed mock practical with Version A, B and C stations, practice by lab, and PhET simulations. Read glassware, name equipment, and work up lab data.">
 <link rel="icon" type="image/png" href="assets/favicon-64.png">
 <style>
@@ -163,10 +168,10 @@ details.section>summary small{display:block;font-family:var(--font);font-weight:
 .chapter-links{display:flex;gap:14px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:16px;padding-top:12px;font-size:.92rem}.chapter-links a{color:var(--accent-d);font-weight:750}
 
 /* rules dialog */
-dialog{border:0;border-radius:18px;box-shadow:0 24px 80px #14173855;padding:0;width:min(820px,calc(100vw - 16px));max-height:90vh}dialog::backdrop{background:#15182b80}
+dialog{border:0;border-radius:18px;box-shadow:0 24px 80px #14173855;padding:0;width:min(820px,calc(100vw - 16px));max-height:90vh;max-height:90dvh}dialog::backdrop{background:#15182b80}
 .modal-head{position:sticky;top:0;background:#fff;padding:12px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.modal-head strong{font-family:var(--font-display);font-weight:600;font-size:1.15rem}
 .close-btn{width:44px;height:44px;border:1px solid var(--line2);border-radius:10px;background:#fff;font-size:1.2rem}
-.modal-body{overflow:auto;padding:16px 18px;max-height:calc(90vh - 70px)}
+.modal-body{overflow:auto;padding:16px 18px;max-height:calc(90vh - 70px);max-height:calc(90dvh - 70px)}
 .rule-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rule{border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:#fbfbfe}.rule h3{margin:0 0 4px;font-size:1rem}.rule p{margin:3px 0;font-size:.95rem}
 .rule.wide{grid-column:1/-1}
 
@@ -288,7 +293,7 @@ body.compact .tourslot{float:right;margin:-6px 0 6px 10px}body.compact #modes{cl
 .vl-move{animation:vlMove 1.2s ease-in-out both}.vl-up{animation:vlUp 2.4s ease-in infinite both}.vl-drift{animation:vlDrift 1.4s ease-in-out infinite alternate}
 .vl-recolor{animation:vlRecolor .8s ease both}.vl-coat,.vl-ppt{animation:vlFade 1.8s ease both}.vl-swirl{animation:vlSwirl .8s ease both}.vl-paper{animation:vlPaper 2s ease both}
 /* ---------- practice calculator ---------- */
-.calc-dock{position:fixed;right:16px;bottom:16px;z-index:70;width:340px;max-height:calc(100vh - var(--topbar,72px) - 28px);overflow:auto;border-radius:24px;box-shadow:0 18px 50px #11152b55}
+.calc-dock{position:fixed;right:16px;bottom:16px;z-index:70;width:340px;max-height:calc(100vh - var(--topbar,72px) - 28px);max-height:calc(100dvh - var(--topbar,72px) - 28px);overflow:auto;border-radius:24px;box-shadow:0 18px 50px #11152b55}
 .dock-head{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;background:#24282f;color:#e8ebf2;padding:8px 10px 0 16px;border-radius:24px 24px 0 0}
 .dock-head b{font-size:.9rem}.dock-head button{border:0;background:#3a3f49;color:#fff;border-radius:10px;width:40px;height:40px;font-size:1rem}
 .calc{background:linear-gradient(180deg,#24282f,#1a1d22);padding:10px 14px 14px;color:#e8ebf2;font-family:var(--font)}
@@ -680,6 +685,13 @@ body.mock-on .topbar{position:relative}
 <script src="https://itsdrdan.github.io/games/brand/mathfmt.v1.js"></script><!-- shared OpenStax-style equations (never edited; a change is a new version) -->
 <script src="classes.js"></script>
 <script>if (!window.SR_CLASSES) document.write('<script src="https://itsdrdan.github.io/labpractical/classes.js"><\/script>');</script>
+<style id="dd-safe-area">/* iPhone notch and home bar (viewport-fit=cover) */
+html{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.topbar{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);margin-left:calc(-1*env(safe-area-inset-left));margin-right:calc(-1*env(safe-area-inset-right))}
+.toasts{right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom))}
+/* phone turned sideways (short screen): keep bars from eating the height */
+@media (orientation:landscape) and (max-height:500px){.topbar{position:static}}
+</style>
 </head>
 <body><script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 <canvas id="celebrationCanvas" aria-hidden="true" hidden></canvas><div class="toasts" id="toasts" aria-live="polite"></div>
