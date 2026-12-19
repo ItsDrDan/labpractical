@@ -126,6 +126,42 @@ if (X.RX && X.obsKw && X.eqPart && X.slipOf) {
   want('miss reason: no phases', why('BaCl2 + Na2SO4 -> BaSO4 + 2NaCl'), 'states');
 }
 
+// 11) typed observations (Fable review Dec 2026): a denial is not the observation, a denied wrong result doesn't cost the point,
+// and the station and the virtual bench use the same lists
+if (X.RX && X.obsKw && X.obsPart) {
+  const rxOf = k => X.RX.find(x => x.r.join('+') === k);
+  const st = (k, t) => X.gradePart(Object.assign({ type: 'choice', options: ['x'], ok: 0 }, X.obsKw(rxOf(k))), 'T:' + t, '', false).ok;
+  const be = (r, t) => X.gradePart(X.obsPart(r), t, '', false).ok;
+  const B = { ppt: { kind: 'ppt', text: 'A white solid forms.' }, co2: { kind: 'gas', gas: 'CO2', text: 'x' }, h2: { kind: 'gas', gas: 'H2', text: 'x' }, nh3: { kind: 'gas', gas: 'NH3', text: 'x' }, heat: { kind: 'neutral', text: 'x' }, cu: { kind: 'redox', text: 'x' }, none: { kind: 'none', text: 'x' } };
+  const HEAT = 'HCl(aq)+NaOH(aq)', PPT = 'BaCl2(aq)+Na2SO4(aq)', ZNH = 'Zn(s)+HCl(aq)', CO2 = 'Na2CO3(aq)+HCl(aq)', NH3 = 'NH4Cl(aq)+NaOH(aq)', ZNCU = 'Zn(s)+CuSO4(aq)';
+  const CASES = [
+    // [station, bench, answer, right?]
+    [HEAT, B.heat, 'the test tube got warm', true], [HEAT, B.heat, 'it got hot', true], [HEAT, B.heat, 'no visible change but the tube felt warm', true],
+    [HEAT, B.heat, 'heat was given off', true], [HEAT, B.heat, 'the temperature went up', true], [HEAT, B.heat, 'it was exothermic, the tube warmed up', true],
+    [HEAT, B.heat, 'nothing to see, but it was warm to the touch', true], [HEAT, B.heat, 'clear solution, no bubbles, got warmer', true],
+    [HEAT, B.heat, 'it did not get hot', false], [HEAT, B.heat, 'the temperature stayed the same', false], [HEAT, B.heat, 'no heat was given off', false],
+    [HEAT, B.heat, 'it didn’t get warm', false], [HEAT, B.heat, 'temperature did not change', false], [HEAT, B.heat, 'no temperature change', false],
+    [HEAT, B.heat, 'it got cold', false], [HEAT, B.heat, 'a white solid formed', false], [HEAT, B.heat, 'it bubbled and got warm', false],
+    [PPT, B.ppt, 'a white solid formed', true], [PPT, B.ppt, 'white precipitate', true], [PPT, B.ppt, 'it turned cloudy', true], [PPT, B.ppt, 'milky white', true],
+    [PPT, B.ppt, 'white solid formed, no bubbles', true], [PPT, B.ppt, 'no gas, but a white ppt settled', true], [PPT, B.ppt, 'there were no bubbles and a white solid formed', true],
+    [PPT, B.ppt, 'no precipitate', false], [PPT, B.ppt, 'a solid did not form', false], [PPT, B.ppt, 'no change', false], [PPT, B.ppt, 'it bubbled', false],
+    [PPT, B.ppt, 'nothing happened, stayed clear', false], [PPT, B.ppt, 'no solid, no bubbles', false],
+    [ZNH, B.h2, 'bubbles formed on the zinc', true], [ZNH, B.h2, 'it fizzed', true], [ZNH, B.h2, 'gas was made and it popped with a match', true], [ZNH, B.h2, 'fizzing, no precipitate', true],
+    [ZNH, B.h2, 'no bubbles', false], [ZNH, B.h2, 'there was no gas', false], [ZNH, B.h2, 'nothing happened', false], [ZNH, B.h2, 'a gray solid formed', false],
+    [CO2, B.co2, 'lots of fizzing', true], [CO2, B.co2, 'colorless gas bubbled out', true], [CO2, B.co2, 'effervescence', true], [CO2, B.co2, 'it did not fizz', false],
+    [NH3, B.nh3, 'a sharp smell and red litmus turned blue', true], [NH3, B.nh3, 'smells like ammonia', true], [NH3, B.nh3, 'the litmus paper turned blue', true],
+    [NH3, B.nh3, 'it fizzed', false], [NH3, B.nh3, 'bubbles', false], [NH3, B.nh3, 'odorless', false], [NH3, B.nh3, 'no smell', false], [NH3, B.nh3, 'the litmus did not change', false],
+    [ZNCU, B.cu, 'a reddish brown coating formed on the zinc', true], [ZNCU, B.cu, 'the blue color faded', true], [ZNCU, B.cu, 'dark solid formed on the zinc', true],
+    [ZNCU, B.cu, 'the zinc turned black', true], [ZNCU, B.cu, 'copper plated onto the zinc', true], [ZNCU, B.cu, 'a solid formed on the zinc', true], [ZNCU, B.cu, 'a white, chalky solid forms', false], [ZNCU, B.cu, 'the blue color did not fade', false],
+    [ZNCU, B.cu, 'no coating', false], [ZNCU, B.cu, 'it bubbled', false], [ZNCU, B.cu, 'nothing happened', false],
+    [null, B.none, 'nothing happened', true], [null, B.none, 'no change, stayed clear', true], [null, B.none, 'no precipitate, no bubbles, no temperature change', true],
+    [null, B.none, 'it stayed clear and colorless', true], [null, B.none, 'no change, but bubbles formed', false], [null, B.none, 'a white solid formed', false], [null, B.none, 'nothing, then it got warm', false]
+  ];
+  let stN = 0, beN = 0;
+  CASES.forEach(([k, r, t, right]) => { if (k) { stN++; want(`station ${k}: "${t}"`, st(k, t), right); } beN++; want(`bench ${r.kind}${r.gas ? ' ' + r.gas : ''}: "${t}"`, be(r, t), right); });
+  if (process.env.OBS_TABLE) CASES.forEach(([k, r, t, right]) => console.log([right ? 'RIGHT' : 'WRONG', k ? (st(k, t) === right ? 'ok' : 'MISS') : '-', be(r, t) === right ? 'ok' : 'MISS', (k || r.kind), t].join('\t')));
+}
+
 console.log(`${n} grading and content checks run.`);
 if (fails.length) { console.log(`${fails.length} problem(s):\n` + [...new Set(fails)].join('\n')); process.exit(1); }
 console.log('All grading checks passed.');

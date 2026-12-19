@@ -397,7 +397,7 @@ function render(){
     el.phase.textContent='STATION TIME';
     el.sub.textContent='Rotation '+nowRot+' of '+S.rotations+' — work on your station';setLamp('g');
   }else if(T.phase==='clean'){
-    el.phase.textContent='WRAP UP';
+    el.phase.textContent='CLEAN UP';
     el.sub.textContent='Rotation '+nowRot+' of '+S.rotations;setLamp('y');
   }else if(T.phase==='stop'){
     el.phase.textContent='TIME! STOP';
@@ -507,6 +507,7 @@ function readSettings(){
   S.cycle=$('sCycle').checked;S.dim=parseFloat($('sDim').value);
   if(T.done>S.rotations)T.done=S.rotations;
   if(T.phase==='done'&&T.done<S.rotations)T.phase='stop';
+  if(T.phase==='stop'&&T.done>=S.rotations)T.phase='done'; // fewer rotations than already run: nothing left to start
   saveS();saveT();applyBg();render();
 }
 $('setForm').addEventListener('input',function(e){if(e.target.type!=='file'&&e.target.id!=='sUrl')readSettings()});

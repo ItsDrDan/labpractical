@@ -908,11 +908,11 @@ function fmtSF(v, n, forceSci) {
   if (v === 0) return { txt: (0).toFixed(Math.max(0, n - 1)), html: (0).toFixed(Math.max(0, n - 1)) };
   const r = Number(tie(v).toPrecision(n)), e = expOf(r), dp = n - 1 - e;
   if (!forceSci && e > -4 && e < 6) {
-    if (dp >= 0) { let t = r.toFixed(dp); if (dp === 0 && /0$/.test(t)) t += '.'; return { txt: t, html: t }; }
-    const s = String(Math.round(Math.abs(r))); if (s.replace(/0+$/, '').length === n) { const t = (r < 0 ? '-' : '') + s; return { txt: t, html: t }; }
+    if (dp >= 0) { let t = r.toFixed(dp); if (dp === 0 && /0$/.test(t)) t += '.'; return { txt: t, html: t.replace(/^-/, '−') }; }
+    const s = String(Math.round(Math.abs(r))); if (s.replace(/0+$/, '').length === n) { const t = (r < 0 ? '-' : '') + s; return { txt: t, html: t.replace(/^-/, '−') }; }
   }
   const coef = (r / Math.pow(10, e)).toFixed(n - 1);
-  return { txt: `${coef}E${e}`, html: `${coef} × 10<sup>${e < 0 ? '−' + -e : e}</sup>` };
+  return { txt: `${coef}E${e}`, html: `${coef.replace(/^-/, '−')} × 10<sup>${e < 0 ? '−' + -e : e}</sup>` };
 }
 const fmtDP = (v, dp) => { const t = tie(v).toFixed(dp); return { txt: t, html: t }; };
 const sfHTML = (v, n) => fmtSF(v, n).html;
@@ -983,7 +983,10 @@ function unitOk(raw, unit) {
   if (unit === 'mol/kg' && /^M$/.test(r0)) return false;     // capital M is molarity, not molality
   const t = normUnit(raw); if (!t) return false;
   const list = (UNIT_ALIASES[unit] || [unit]).map(normUnit).concat([normUnit(unit)]);
-  return list.includes(t) || list.includes(t.replace(/[·*]/g, ''));
+  if (list.includes(t) || list.includes(t.replace(/[·*]/g, ''))) return true;
+  // the unit with the substance named after it: "mol H2", "g Cu", "M NaOH", "grams of copper"
+  const bare = r0.replace(/\s+of\s+\S.*$/i, '').replace(/^(\S+)\s+[A-Z(][A-Za-z0-9()₀-₉]*(\s*\((s|l|g|aq)\))?$/, '$1');
+  return bare !== r0 && !!bare && unitOk(bare, unit);
 }
 
 /* ---------- grading one numeric part ----------
@@ -1017,6 +1020,7 @@ function isClose(spec, tol, x) {
   return spec.read ? d <= 2 * tol + 1e-12 : d <= Math.max(2.5 * tol, Math.abs(spec.v) * 0.02) * (1 + 1e-9);
 }
 function gradeNum(spec, raw, unitRaw, needUnit) {
+  raw = String(raw == null ? '' : raw).replace(/^\s*(?:pOH|pH|[a-zA-Z][a-zA-Z0-9]{0,3}\s*[=:])\s*(?=[-+−–]?\.?\d)/, '').replace(/\s+1\s*\/\s*s\s*$/i, ' /s'); // "n = 3", "pH 7.68", "5.29e14 1/s" (the 1 would join the exponent)
   const sp = splitNum(raw), u = sp ? parseEntry(sp.num) : null;
   if (needUnit && spec.unit && !String(unitRaw || '').trim() && sp) { if (sp.tail) unitRaw = rawTail(raw); }
   // a unit typed right after the number must be the right one (practice shows the unit, but "10.00 kg" for mL is still wrong)
@@ -1099,7 +1103,7 @@ const TYPED_SYN = {
   's': ['s', 'solid'], 'l': ['l', 'liquid'], 'g': ['g', 'gas'], 'aq': ['aq', 'aqueous'], 'solid': ['s', 'solid'], 'liquid': ['l', 'liquid'], 'aqueous': ['aq', 'aqueous', 'dissolved'],
   'type i ionic': ['type i', 'type 1', 'type one', 'type i ionic'], 'type ii ionic': ['type ii', 'type 2', 'type two', 'type ii ionic'], 'molecular': ['molecular', 'covalent', 'molecular covalent'], 'acid': ['acid'],
   'actual yield': ['actual', 'actual yield'], 'theoretical yield': ['theoretical', 'theoretical yield'], 'percent yield': ['percent', 'percent yield'],
-  'bent': ['bent', 'v shaped', 'angular'], 'trigonal pyramidal': ['trigonal pyramidal', 'pyramidal', 'triangular pyramidal', 'trigonal pyramid'], 'green': ['green', 'blue green', 'cyan', 'teal', 'aqua', 'turquoise'], 'x rays': ['x rays', 'x ray', 'xrays', 'xray'], 'naoh': ['naoh', 'sodium hydroxide'],
+  'bent': ['bent', 'v shaped', 'angular'], 'trigonal pyramidal': ['trigonal pyramidal', 'pyramidal', 'triangular pyramidal', 'trigonal pyramid'], 'green': ['green', 'blue green', 'cyan', 'teal', 'aqua', 'turquoise'], 'blue green': ['blue green', 'blue', 'green', 'bluish green', 'greenish blue', 'cyan', 'teal', 'aqua', 'turquoise'], 'x rays': ['x rays', 'x ray', 'xrays', 'xray'], 'naoh': ['naoh', 'sodium hydroxide'],
   'volumetric pipet': ['volumetric pipet', 'volumetric pipette'], 'transfer pipet': ['transfer pipet', 'transfer pipette', 'plastic pipet', 'disposable pipet', 'dropper'], 'graduated cylinder': ['graduated cylinder', 'grad cylinder'], 'erlenmeyer flask': ['erlenmeyer flask', 'erlenmeyer', 'conical flask'], 'buret': ['buret', 'burette']
 };
 const tv = v => String(v == null ? '' : v).replace(/^T:/, '');
@@ -1132,6 +1136,7 @@ function gradeTyped(p, raw) {
   const t = ' ' + normWords(raw) + ' ';
   if (!t.trim()) return { score: 0, ok: false, empty: true, note: '' };
   const whyTyped = () => { const h = (p.whyKw || []).find(([ws]) => ws.some(w => t.includes(w))); return h ? h[1] : ''; };
+  if (p.okind) { const ok = obsJudge(p, raw); return { score: ok ? 1 : 0, ok, note: ok ? '' : whyTyped() || p.kwNote || '' }; }
   if (p.kw) { const c = p.obs ? t : claimOf(raw); const ok = p.kw.every(g => g.some(w => kwHit(t, w))) && !(p.nokw || []).some(w => c.includes(w) && kwHit(c, w)); return { score: ok ? 1 : 0, ok, note: ok ? '' : whyTyped() || p.kwNote || '' }; }
   let hits = p.options.map(o => optHit(o, t, raw, false)); if (!hits.some(Boolean)) hits = p.options.map(o => optHit(o, t, raw, true)); const n = hits.filter(Boolean).length, ok = hits[p.ok] && n === 1;
   return { score: ok ? 1 : 0, ok, note: ok ? '' : n > 1 ? 'Give just one answer.' : (n === 1 && p.why && p.why[hits.findIndex(Boolean)]) || whyTyped() };
@@ -1157,6 +1162,7 @@ function gradePart(p, val, unitVal, needUnit) {
   if (p.type === 'eq') return gradeEq(p, val);
   if (p.type === 'num') return gradeNum(p, val, unitVal, needUnit);
   if (p.type === 'choice') { const ok = String(val) === String(p.ok); return { score: ok ? 1 : 0, ok, note: ok ? '' : (p.why && p.why[val]) || '' }; }
+  if (p.type === 'text' && p.okind) { const ok = obsJudge(p, val); return { score: ok ? 1 : 0, ok, note: ok ? '' : p.kwNote || OBS_NOTE.none }; }
   if (p.type === 'text' && p.kw) { const t = ' ' + normWords(val) + ' ', neg = /\b(no|not|nothing|none|never|without|didn t|doesn t|don t|wasn t|isn t)( \w+){0,2} $/, ok = p.kw.some(w => { if (/^ ?(no|not|nothing|none|clear|same|stay)/.test(w)) return t.includes(w); let i = t.indexOf(w); while (i >= 0) { if (!neg.test(t.slice(0, i).replace(/\S*$/, ''))) return true; i = t.indexOf(w, i + 1); } return false; }); return { score: ok ? 1 : 0, ok, note: ok ? '' : 'Describe what you saw: a solid, bubbles, a smell, heat, a coating, a color change, or no change.' }; }
   if (p.type === 'text') { const ok = wordMatch(val, p.accept); if (!ok && p.whyText) { const tw = ' ' + normWords(val) + ' ', h = p.whyText.find(([ws]) => ws.some(w => tw.includes(' ' + w + ' '))); if (h) return { score: 0, ok: false, note: h[1] }; } if (!ok && p.partial && p.partial.some(w => String(val).toLowerCase().includes(w))) return { score: 0.4, ok: false, note: `Partial name. The full name is <b>${p.ans}</b>.` }; return { score: ok ? 1 : 0, ok, note: '' }; }
   if (p.type === 'name') { const t = normName(val); const ok = p.accept.some(a => normName(a).replace(/ /g, '') === t.replace(/ /g, '')); return { score: ok ? 1 : 0, ok, note: ok ? '' : (p.check ? p.check(val) : '') }; }
@@ -1545,7 +1551,7 @@ const K0a = {
   equipName() {
     const e = pick(EQ_NAMING.filter(x => !['clampholder', 'utilityclamp'].includes(x[0]) || chance(0.3)));
     return { tag: 'Name that equipment', prompt: 'What is the name of this piece of lab equipment?', art: eqDraw(e), parts: [textPart(e[5], { ans: e[1], partial: eqPartial(e) })],
-      hint: `It ${e[2]}.`, solution: `This is a <b>${e[1].toLowerCase()}</b>. It ${e[2]}.`, video: 'practical1', skill: 'equip' };
+      hint: `It ${e[2]}.`, solution: `This is ${/^Erlenmeyer/.test(e[1]) ? 'an' : 'a'} <b>${e[1].replace(/^(?!Erlenmeyer|Bunsen|Büchner)./, c => c.toLowerCase())}</b>. It ${e[2]}.`, video: 'practical1', skill: 'equip' };
   },
   equipUse() {
     const e = pick(EQ_NAMING.filter(x => ['measure', 'heat', 'move'].includes(x[3])));
@@ -1627,9 +1633,9 @@ const K3a = {
       parts: [num(E, { sf: 3, unit: 'J', slip: x => Math.abs(x - E * 1e-9) < E * 1e-9 * 0.01 ? 'Convert nm to m first: 1 nm = 10<sup>−9</sup> m.' : '' })], hint: 'Convert nm to m first (× 10⁻⁹). The answer is tiny, about 10⁻¹⁹ J: type it in E notation (for example 1.23E-19).', solution: `E = (6.626 × 10⁻³⁴)(2.998 × 10⁸) ÷ (${nm} × 10⁻⁹) = <b>${sfHTML(E, 3)} J</b>.`, video: 'light', skill: 'calc' };
   },
   rydberg() {
-    const LINES = [[3, 'Red'], [4, 'Green (blue-green)'], [5, 'Violet']], k = rint(0, 2), ni = LINES[k][0], lam = 1 / ((1 / 91.13) * (1 / 4 - 1 / (ni * ni)));
+    const LINES = [[3, 'Red'], [4, 'Blue-green'], [5, 'Violet']], k = rint(0, 2), ni = LINES[k][0], lam = 1 / ((1 / 91.13) * (1 / 4 - 1 / (ni * ni)));
     const all = LINES.map(l => 1 / ((1 / 91.13) * (1 / 4 - 1 / (l[0] * l[0]))));
-    const colors = LINES.map(l => l[1]), why = LINES.map((l, i) => [l[1], `${l[1].replace(/ \(.*\)/, '')} is the n = ${l[0]} → 2 line (${all[i].toFixed(1)} nm). A bigger drop gives more energy and a shorter wavelength: 3→2 red, 4→2 green, 5→2 violet.`, []]).filter((x, i) => i !== k);
+    const colors = LINES.map(l => l[1]), why = LINES.map((l, i) => [l[1], `${l[1].replace(/ \(.*\)/, '')} is the n = ${l[0]} → 2 line (${all[i].toFixed(1)} nm). A bigger drop gives more energy and a shorter wavelength: 3→2 red, 4→2 blue-green, 5→2 violet.`, []]).filter((x, i) => i !== k);
     return { tag: 'Rydberg equation', prompt: `Use the Rydberg equation to calculate the wavelength of the hydrogen line made when an electron falls from <b>n = ${ni}</b> to <b>n = 2</b>. What color is this line?`, eq: '1/λ = (1 / 91.13 nm)(1/n<sub>f</sub><sup>2</sup> − 1/n<sub>i</sub><sup>2</sup>)',
       parts: [num(lam, { sf: 4, unit: 'nm', label: 'Wavelength', slip: x => Math.abs(x - 1 / lam) < 0.01 / lam ? 'That is 1/λ. Take 1 ÷ your answer to get λ in nm.' : Math.abs(x + lam) < lam * 0.01 ? 'n<sub>f</sub> is the level it falls <b>to</b> (2) and n<sub>i</sub> is where it starts, so the answer is positive.' : Math.abs(x - 1 / ((1 / 91.13) * (1 / 2 - 1 / ni))) < 2 ? 'Square both n values (2² = 4, ' + ni + '² = ' + ni * ni + ').' : '' }),
         attachWhy(choice(colors, k, { label: 'Color of the line' }), why)],
@@ -1776,9 +1782,9 @@ const K4b = {
     return toName ? { tag: 'Name the acid', prompt: `Name this acid (aqueous): <span class="fbig">${fhtml(a[0])}</span>`, parts: [{ type: 'name', accept: a[0] === 'HI' ? [a[1], 'hydriodic acid'] : [a[1]], ans: a[1] }], hint: 'No oxygen → hydro-___-ic acid. -ate ion → -ic acid. -ite ion → -ous acid.', solution: `<b>${a[1]}</b>`, video: 'acids', skill: 'concept' }
       : { tag: 'Acid formula', prompt: `Write the formula for <b>${a[1]}</b>.`, parts: [{ type: 'formula', accept: a[0] === 'HC2H3O2' ? [a[0], 'CH3COOH'] : [a[0]], ans: fhtml(a[0]) }], hint: 'Add enough H⁺ to cancel the anion’s charge.', solution: `<b>${fhtml(a[0])}</b>`, video: 'acids', skill: 'concept' };
   },
-  type() {
+  type() { // no NH₄⁺ salts for Type I: they are all nonmetals, so “Molecular (nonmetals only)” would fit them too
     const r = rint(0, 3); let f, ok;
-    if (r === 0) { f = ionic(false).formula; ok = 0; } else if (r === 1) { f = ionic(true).formula; ok = 1; } else if (r === 2) { f = pick(MOLEC)[0]; ok = 2; } else { f = pick(ACIDS)[0]; ok = 3; }
+    if (r === 0) { do f = ionic(false).formula; while (/NH4/.test(f)); ok = 0; } else if (r === 1) { f = ionic(true).formula; ok = 1; } else if (r === 2) { f = pick(MOLEC)[0]; ok = 2; } else { f = pick(ACIDS)[0]; ok = 3; }
     return { tag: 'What type of compound?', prompt: `What type of compound is <span class="fbig">${fhtml(f)}${ok === 3 ? '(aq)' : ''}</span>?`, parts: [choice(['Type I ionic (metal with one charge)', 'Type II ionic (metal with more than one charge)', 'Molecular (nonmetals only)', 'Acid (starts with H)'], ok)],
       hint: 'Metal + nonmetal (or polyatomic ions) → ionic. Check whether the metal has more than one possible charge. Only nonmetals → molecular. Starts with H → acid.', solution: `<b>${['Type I ionic', 'Type II ionic', 'Molecular', 'Acid'][ok]}</b>.`, video: 'naming', skill: 'concept' };
   }
@@ -1809,7 +1815,7 @@ const K5a = {
   pctFormula() {
     const c = pick([['Na2O', 'O'], ['MgO', 'O'], ['MgO', 'Mg'], ['Al2O3', 'Al'], ['CaCl2', 'Cl'], ['Fe2O3', 'Fe'], ['CuSO4', 'Cu'], ['K2CO3', 'K'], ['NH4NO3', 'N'], ['C6H12O6', 'C']]), cnt = parseFormula(c[0])[c[1]], mm = molarMass(c[0]), pc = cnt * AM[c[1]] / mm * 100;
     return { tag: 'Percent from a formula', prompt: `What is the mass percent of <b>${c[1]}</b> in <b>${fhtml(c[0])}</b>?`, parts: [num(pc, { unit: '%', rel: 0.003, dp: 2, ans: pc.toFixed(2) })], hint: `Mass of all the ${c[1]} in one mole ÷ molar mass × 100.`,
-      solution: `${cnt} × ${AM[c[1]]} = ${(cnt * AM[c[1]]).toFixed(2)} g; molar mass = ${mm.toFixed(2)} g/mol. ${(cnt * AM[c[1]]).toFixed(2)} ÷ ${mm.toFixed(2)} × 100 = <b>${pc.toFixed(2)}%</b>.`, video: 'percent', skill: 'calc' };
+      solution: `${cnt} × ${AM[c[1]].toFixed(2)} = ${(cnt * AM[c[1]]).toFixed(2)} g; molar mass = ${mm.toFixed(2)} g/mol. ${(cnt * AM[c[1]]).toFixed(2)} ÷ ${mm.toFixed(2)} × 100 = <b>${pc.toFixed(2)}%</b>.`, video: 'percent', skill: 'calc' };
   },
   equipment() {
     const e = eqById(pick(['crucible', 'claytriangle', 'tongs', 'bunsen', 'wiregauze', 'ringstand']));
@@ -2041,14 +2047,41 @@ const RX = [ // reactants, products(with states), coefficients, scheme2, scheme1
   { r: ['C3H8(g)', 'O2(g)'], p: ['CO2(g)', 'H2O(g)'], c: [1, 5, 3, 4], s2: 4, s1: 4, obs: 'Propane burns in a Bunsen burner with a blue flame.', tube: null },
   { r: ['Mg(s)', 'O2(g)'], p: ['MgO(s)'], c: [2, 1, 2], s2: 4, s1: 0, obs: 'Magnesium ribbon burns with a blinding white light, leaving a white powder.', tube: null }
 ];
-// typed observations: what a student would actually write for each station (key features, not the full sentence)
-const OBS_SOLID = ['solid', 'precipitat', 'ppt', 'cloudy', 'milky', 'chalky', 'curdy', 'jelly', 'gel', 'turbid'], OBS_GAS = ['bubbl', 'fizz', 'gas', 'effervesc', 'foam'];
+// typed observations: one keyword list per kind of observation, shared by the station questions and the virtual bench.
+// kw: words that describe it; no: words that describe a different result (only count when not negated).
+const OBS_WORDS = {
+  ppt: { kw: ['solid', 'precipitat', 'ppt', 'cloud', 'milky', 'chalky', 'curdy', 'jelly', 'gel', 'turbid', 'settl', 'opaque'], no: ['bubbl', 'fizz', 'effervesc'] },
+  gas: { kw: ['bubbl', 'fizz', 'gas', 'effervesc', 'foam'], no: ['solid', 'precipitat'] },
+  smell: { kw: ['smell', 'odor', 'odour', 'litmus', 'ammonia', 'pungent', 'stink'], no: ['solid', 'precipitat', 'coat', 'fizz'] },
+  heat: { kw: ['warm', 'heat', 'hot', 'temperature', 'exotherm'], no: ['solid', 'precipitat', 'bubbl', 'fizz', 'cold', 'cooler', 'endotherm', 'decreas', 'dropped', 'went down'] },
+  coat: { kw: ['coat', 'copper', 'brown', 'red', 'fade', 'lighter', 'deposit', 'plat', 'dark', 'black', 'gray', 'grey', 'color', 'colour', 'on the zinc', 'on the metal', 'onto the zinc', 'onto the metal'], no: ['bubbl', 'fizz', 'precipitat', 'litmus', 'smell'] },
+  none: { said: ['no change', 'nothing', 'no reaction', 'no visible', 'no observ', 'stays clear', 'stayed clear', 'remained clear', 'no evidence', 'no precipitate', 'no solid', 'no bubbles', 'clear', 'colorless', 'unchanged', 'did not change', 'didn t change', 'did not react', 'didn t react'] }
+};
+// "no change" said outright: wrong for anything you can see (the warm tube has no visible change, so it is left out)
+const OBS_NONE_SAID = ['no change', 'no reaction', 'nothing happen', 'no visible change', 'nothing visible', 'nothing changed', 'no observable', 'did not react', 'didn t react'];
+const OBS_NEG_BEFORE = /\b(no|not|never|without|nothing|none|nor|neither|zero|cannot|same|unchanged|constant|lack)\b|n t\b/;
+const OBS_NEG_AFTER = /\b(not|never|unchanged|constant|none)\b|n t\b|\b(stay|stays|stayed|remain|remains|remained|kept|was|is|were) (the )?same\b|\bno change\b/;
+const obsClauses = raw => String(raw).toLowerCase().replace(/[’‘]/g, "'").split(/[,;.!?:\n]|\b(?:but|however|although|though|while|whereas|and|then|so)\b/).map(c => ' ' + normWords(c) + ' ').filter(c => c.trim());
+// a keyword said and not denied: "no bubbles", "it did not get hot", "the temperature stayed the same" and "odorless" are denials
+function obsSaid(clauses, words) {
+  return clauses.some(c => words.some(w => { let i = c.indexOf(' ' + w); while (i >= 0) { const at = i + 1, before = c.slice(0, at).trim().split(' ').slice(-5).join(' '), rest = c.slice(at + w.length), after = rest.replace(/^\w*/, '');
+    if (!/^\w*less\b/.test(rest) && !OBS_NEG_BEFORE.test(before) && !OBS_NEG_AFTER.test(after)) return true; i = c.indexOf(' ' + w, i + 1); } return false; }));
+}
+function obsJudge(p, raw) {
+  const cl = obsClauses(raw), t = ' ' + normWords(raw) + ' ', W = OBS_WORDS[p.okind];
+  if (p.okind === 'none') { const other = ['ppt', 'gas', 'smell', 'heat', 'coat'].flatMap(k => OBS_WORDS[k].kw).filter(w => !['color', 'colour', 'clear'].includes(w)); return W.said.some(w => t.includes(w)) && !obsSaid(cl, other); }
+  const kw = W.kw.concat(p.okAdd || []), no = W.no.concat(p.okNo || []);
+  return obsSaid(cl, kw) && !obsSaid(cl, no) && (p.okind === 'heat' || !OBS_NONE_SAID.some(w => t.includes(w)));
+}
+const OBS_NOTE = { ppt: 'Describe what you see form in the tube.', gas: 'Describe what comes off the mixture.', smell: 'What do you notice with your nose (wafting) and the moist red litmus?', heat: 'You can’t see a change. What can you feel?', coat: 'Look at the zinc and at the blue color of the solution.', none: 'Describe what you saw: a solid, bubbles, a smell, heat, a coating, a color change, or no change.' };
+const obsSpec = (okind, o = {}) => Object.assign({ obs: 1, okind, kw: [OBS_WORDS[okind].kw || OBS_WORDS[okind].said], kwNote: OBS_NOTE[okind] }, o);
 const obsKw = rx => { const k = rx.r.join('+');
-  if (rx.s2 === 0) return { obs: 1, kw: [OBS_SOLID], nokw: ['bubbl', 'fizz', 'no change', 'nothing'], kwNote: 'Describe what you see form in the tube.' };
-  if (k === 'NH4Cl(aq)+NaOH(aq)') return { obs: 1, kw: [['smell', 'odor', 'odour', 'litmus', 'ammonia']], nokw: ['solid', 'precipitat', 'coat', 'odorless', 'no smell', 'no odor', 'fizz'], kwNote: 'What do you notice with your nose (wafting) and the moist red litmus?' };
-  if (rx.s2 === 2 || k === 'Zn(s)+HCl(aq)') return { obs: 1, kw: [OBS_GAS.concat(k === 'Zn(s)+HCl(aq)' ? ['pop'] : [])], nokw: ['solid', 'precipitat', 'no change', 'nothing'].concat(k === 'Zn(s)+HCl(aq)' ? [] : ['pop', 'zinc', 'flammable']), kwNote: 'Describe what comes off the mixture.' };
-  if (rx.s2 === 1) return { obs: 1, kw: [['warm', 'heat', 'hot', 'temperature', 'exotherm']], nokw: ['solid', 'precipitat', 'bubbl', 'fizz', 'no temperature'], kwNote: 'You can’t see a change. What can you feel?' };
-  if (k === 'Zn(s)+CuSO4(aq)') return { obs: 1, kw: [['coat', 'copper', 'brown', 'fade', 'lighter', 'deposit']], nokw: ['bubbl', 'fizz', 'precipitat', 'litmus', 'smell'], kwNote: 'Look at the zinc and at the blue color of the solution.' };
+  if (rx.s2 === 0) return obsSpec('ppt');
+  if (k === 'NH4Cl(aq)+NaOH(aq)') return obsSpec('smell');
+  if (k === 'Zn(s)+HCl(aq)') return obsSpec('gas', { okAdd: ['pop'] });
+  if (rx.s2 === 2) return obsSpec('gas', { okNo: ['pop', 'zinc', 'flammable'] });
+  if (rx.s2 === 1) return obsSpec('heat');
+  if (k === 'Zn(s)+CuSO4(aq)') return obsSpec('coat');
   return {}; };
 // Scheme 2 is what the practical asks for. A Scheme 1 name gets a note instead of a silent "wrong".
 const S1_NOTE = [[['single displacement', 'single replacement'], 'That is the <b>Scheme 1</b> name. This asks for <b>Scheme 2</b>: a reaction with an uncombined element (like Zn metal) is <b>Redox</b>.'],
@@ -2161,7 +2194,7 @@ const K12a = {
   toPH() {
     const sf = pick([2, 3]), e = rint(2, 11), coef = rnd(1.1, 9.8, sf - 1), c = coef * Math.pow(10, -e), base = chance(0.4), pH = base ? 14 + Math.log10(c) : -Math.log10(c);
     return { tag: 'Concentration → pH', prompt: `A solution has ${base ? '[OH<sup>−</sup>]' : '[H<sub>3</sub>O<sup>+</sup>]'} = <b>${coef.toFixed(sf - 1)} × 10<sup>−${e}</sup> M</b>. What is its pH?`, eq: PH_EQ,
-      parts: [num(pH, { dp: sf, unit: '', tol: 0.006 })], hint: `${base ? 'pOH = −log[OH⁻], then pH = 14 − pOH.' : 'pH = −log[H₃O⁺].'} ${sf} sig figs in the concentration → ${sf} decimal places in the pH.`, solution: `${base ? `pOH = −log(${coef.toFixed(sf - 1)} × 10⁻${e}) = ${(-Math.log10(c)).toFixed(sf)}; pH = 14 − ${(-Math.log10(c)).toFixed(sf)} = ` : `pH = −log(${coef.toFixed(sf - 1)} × 10⁻${e}) = `}<b>${pH.toFixed(sf)}</b>.`, video: 'ph', skill: 'calc' };
+      parts: [num(pH, { dp: sf, unit: '', tol: 0.006 })], hint: `${base ? 'pOH = −log[OH⁻], then pH = 14 − pOH.' : 'pH = −log[H₃O⁺].'} ${sf} sig figs in the concentration → ${sf} decimal places in the pH.`, solution: `${base ? `pOH = −log(${coef.toFixed(sf - 1)} × 10<sup>−${e}</sup>) = ${(-Math.log10(c)).toFixed(sf)}; pH = 14 − ${(-Math.log10(c)).toFixed(sf)} = ` : `pH = −log(${coef.toFixed(sf - 1)} × 10<sup>−${e}</sup>) = `}<b>${pH.toFixed(sf)}</b>.`, video: 'ph', skill: 'calc' };
   },
   cabbage() {
     const k = rint(0, CABBAGE.length - 1), c = CABBAGE[k], askRange = chance(0.5);
@@ -2389,7 +2422,7 @@ const K2a = {
     const d = fresnoRun(), a = d.avg;
     return { tag: 'Do they match? (Q4)', prompt: `In Trial 1, the average mass per atom in Nature’s Mix (Q2C) was <b>${sfHTML(d.perMix, 4)} g</b> and the average atomic mass from the equation (Q3A) was <b>${a.toPrecision(4)} g</b>. Should these two values match?`,
       parts: [conceptPart('Yes: both are the total mass of the atoms divided by the total number of atoms; small differences come from weighing and rounding', ['No: the equation always gives a bigger number than mass ÷ atoms', 'No: they measure different things, so they shouldn’t match'], { kw: [['yes', 'should match', 'same', 'equal', 'match', 'agree', 'close'], ['total mass', 'mass divided', 'mass ÷', 'per atom', 'weighted', 'same thing', 'average', 'rounding', 'weigh']], nokw: [' no ', 'shouldn t', 'should not', 'bigger'], kwNote: 'Say whether they should match, and why (what does each one divide?).' })],
-      hint: 'Write out (abundance × mass per atom) for one color: (n<sub>red</sub>/N)(m<sub>red</sub>/n<sub>red</sub>) = m<sub>red</sub>/N. Add the three colors.', solution: `They <b>should match</b>. The weighted average Σ(n<sub>i</sub>/N)(m<sub>i</sub>/n<sub>i</sub>) simplifies to (total mass) ÷ N, the same thing Q2C calculates. Here ${sfHTML(d.perMix, 4)} g vs ${a.toPrecision(4)} g: the tiny difference comes from weighing the mix and each color separately, and rounding.`, video: 'isotopes', skill: 'concept' };
+      hint: 'Write out (abundance × mass per atom) for one color: (n<sub>red</sub>/N)(m<sub>red</sub>/n<sub>red</sub>) = m<sub>red</sub>/N. Add the three colors.', solution: `They <b>should match</b>. The weighted average Σ(n<sub>i</sub>/N)(m<sub>i</sub>/n<sub>i</sub>) simplifies to (total mass) ÷ N, the same thing Q2C calculates. ${Number(d.perMix.toPrecision(4)) === Number(a.toPrecision(4)) ? `Here both come out to ${a.toPrecision(4)} g.` : `Here ${sfHTML(d.perMix, 4)} g vs ${a.toPrecision(4)} g: the tiny difference comes from weighing the mix and each color separately, and rounding.`}`, video: 'isotopes', skill: 'concept' };
   },
   trials() {
     const d1 = fresnoRun(), n2 = d1.n.map(k => Math.max(8, Math.round(k * rnd(0.85, 1.15, 3)))), per2 = d1.per.map(x => x * rnd(0.997, 1.003, 4)), m2 = n2.map((k, i) => +(k * per2[i]).toFixed(4));
@@ -2475,7 +2508,7 @@ const SPEC_BANK = {
   energyCompare() {
     const [a, b] = sample(LCOL, 2), na = rint(a[1] + 6, a[2] - 6), nb = rint(b[1] + 6, b[2] - 6), opts = shuffle([a[0], b[0]]), hiC = na < nb ? a[0] : b[0], loC = hiC === a[0] ? b[0] : a[0];
     const kwOf = c => [' ' + c.toLowerCase() + ' '];
-    return { tag: 'Wavelength and energy', prompt: `An emission spectrum has a <b>${a[0].toLowerCase()} line at ${na} nm</b> and a <b>${b[0].toLowerCase()} line at ${nb} nm</b>.`,
+    return { tag: 'Wavelength and energy', prompt: `An emission spectrum has ${/^[AEIOU]/.test(a[0]) ? 'an' : 'a'} <b>${a[0].toLowerCase()} line at ${na} nm</b> and ${/^[AEIOU]/.test(b[0]) ? 'an' : 'a'} <b>${b[0].toLowerCase()} line at ${nb} nm</b>.`,
       art: spectroSVG([na, nb], { aria: `Two lines: ${na} nm and ${nb} nm` }),
       parts: [attachWhy(choice(opts, opts.indexOf(hiC), { label: 'Which line’s photons have more energy?' }), [[loC, 'Longer wavelength means less energy per photon. Look for the shorter wavelength.', kwOf(loC)]]),
         attachWhy(choice(opts, opts.indexOf(loC), { label: 'Which line has the lower frequency?' }), [[hiC, 'Shorter wavelength means higher frequency (c = λν). Look for the longer wavelength.', kwOf(hiC)]])],
@@ -2486,7 +2519,7 @@ const SPEC_BANK = {
     return { tag: 'Emission spectrum fingerprint', prompt: 'Each element gives off its own pattern of bright lines. A sample’s light is viewed through the spectroscope (the <b>Unknown</b> below). Which element is it? Compare with the known spectra.',
       art: spectroSVG(SPEC[el], { label: 'Unknown', aria: 'Unknown emission spectrum' }), ref: shown.map(e => spectroSVG(SPEC[e], { compact: true, label: `${e} (${SYM[e]})`, aria: `${e} emission spectrum` })).join(''),
       parts: [attachWhy(choice(shown, shown.indexOf(el), { ph: 'Element name' }), shown.filter(e => e !== el).map(e => [e, `${e}’s lines are at ${SPEC[e].join(', ')} nm. Every line has to match, not just one.`, [' ' + e.toLowerCase() + ' ']]))],
-      hint: 'Line up every line, not just one. The unknown must match all of an element’s lines.', solution: `The lines at ${SPEC[el].join(', ')} nm match <b>${el.toLowerCase()} (${SYM[el]})</b>. No other element has that same set, so a spectrum works like a fingerprint.`, video: 'light', skill: 'read' };
+      hint: 'Line up every line, not just one. The unknown must match all of an element’s lines.', solution: `The line${SPEC[el].length > 1 ? 's' : ''} at ${SPEC[el].join(', ')} nm match${SPEC[el].length > 1 ? '' : 'es'} <b>${el.toLowerCase()} (${SYM[el]})</b>. No other element has that same set, so a spectrum works like a fingerprint.`, video: 'light', skill: 'read' };
   }
 };
 const HY = [[656, 3, 'Red'], [486, 4, 'Blue-green'], [434, 5, 'Violet'], [410, 6, 'Violet']]; // n → 2 (Balmer) lines
@@ -2547,9 +2580,9 @@ Object.assign(K6a, {
     if (toColor) return { tag: 'Model kit colors', prompt: `In the molecular model kit, what color ball stands for <b>${KIT_NAME[e].toLowerCase()} (${e})</b>?`,
       parts: [attachWhy(choice(colors, els.indexOf(e), { ph: 'Color' }), els.filter(x => x !== e).map(x => [cap1(KIT[x]), `${cap1(KIT[x])} balls are ${KIT_NAME[x].toLowerCase()} (${x}).`, [' ' + KIT[x] + ' ']]))],
       hint: 'Kit color key: white H, black C, red O, blue N, green Cl, orange Br, purple I.', solution: `${KIT_NAME[e]} (${e}) is <b>${KIT[e]}</b>.`, video: 'lewis', skill: 'concept' };
-    return { tag: 'Model kit colors', prompt: `In the molecular model kit, which element does a <b>${KIT[e]}</b> ball stand for?`,
+    return { tag: 'Model kit colors', prompt: `In the molecular model kit, which element does ${/^[aeiou]/.test(KIT[e]) ? 'an' : 'a'} <b>${KIT[e]}</b> ball stand for?`,
       parts: [textPart([KIT_NAME[e], e], { ans: `${KIT_NAME[e]} (${e})`, whyText: els.filter(x => x !== e).map(x => [[KIT_NAME[x].toLowerCase(), x.toLowerCase()], `${KIT_NAME[x]} (${x}) is ${KIT[x]}, not ${KIT[e]}.`]) })],
-      hint: 'Kit color key: white H, black C, red O, blue N, green Cl, orange Br, purple I.', solution: `A ${KIT[e]} ball is <b>${KIT_NAME[e].toLowerCase()} (${e})</b>.`, video: 'lewis', skill: 'concept' };
+      hint: 'Kit color key: white H, black C, red O, blue N, green Cl, orange Br, purple I.', solution: `${/^[aeiou]/.test(KIT[e]) ? 'An' : 'A'} ${KIT[e]} ball is <b>${KIT_NAME[e].toLowerCase()} (${e})</b>.`, video: 'lewis', skill: 'concept' };
   }
 });
 
@@ -3671,8 +3704,9 @@ function mixResult(A, B) {
 let buildingMock = false;
 const lvl = () => (buildingMock || (mock && mock.phase !== 'done') || VL.mock ? 'int' : (P && P.level) || 'int');
 function paintLvl() { document.querySelectorAll('.lvlpick .chip').forEach(b => { const on = b.dataset.lvl === ((P && P.level) || 'int'); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); b.setAttribute('role', 'radio'); }); }
-const OBSKW = { ppt: ['precipitat', 'solid', 'cloud', 'ppt', 'milky', 'turbid', 'settl'], gas: ['bubbl', 'fizz', 'gas', 'effervesc', 'smell', 'odor', 'litmus', 'foam'], neutral: ['warm', 'heat', 'hot', 'temperature', 'exotherm'], redox: ['coat', 'deposit', 'plat', 'solid', 'color', 'fade', 'dark', 'brown', 'gray', 'grey'], none: ['no change', 'nothing', 'no reaction', 'no visible', 'no observ', 'stays clear', 'stayed clear', 'no evidence', 'no precipitate', 'no solid', 'no bubbles', 'clear', 'colorless', 'unchanged', 'did not change', 'didn t change'] };
-const obsPart = (r, o = {}) => Object.assign({ type: 'text', kw: OBSKW[r.kind].map(w => (w.includes(' ') ? w : w)), accept: [], ans: r.text.replace(/: .*$/, '.') }, o);
+// the bench uses the station lists (OBS_WORDS): one list per kind of observation
+const BENCH_OBS = r => (r.kind === 'gas' ? (r.gas === 'NH3' ? 'smell' : 'gas') : r.kind === 'neutral' ? 'heat' : r.kind === 'redox' ? 'coat' : r.kind);
+const obsPart = (r, o = {}) => { const k = BENCH_OBS(r); return Object.assign({ type: 'text', okind: k, okAdd: r.gas === 'H2' ? ['pop'] : undefined, kw: OBS_WORDS[k].kw || OBS_WORDS[k].said, kwNote: OBS_NOTE.none, accept: [], ans: r.text.replace(/: .*$/, '.') }, o); };
 function balanceRx(r, p) {
   const terms = [...r, ...p].map(x => parseFormula(x.replace(/\((s|l|g|aq)\)$/, ''))), els = [...new Set(terms.flatMap(t => Object.keys(t)))], n = terms.length, c = Array(n).fill(1);
   const ok = () => els.every(e => terms.reduce((a, t, i) => a + (t[e] || 0) * c[i] * (i < r.length ? 1 : -1), 0) === 0);
