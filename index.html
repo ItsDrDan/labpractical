@@ -4002,12 +4002,12 @@ const BENCH_WATER = {
     this.draw(s);
     const tare = $('wTare'); if (tare) tare.onclick = () => { s.tared = true; vlScene(); vlSay('Tared: the balance now ignores the cylinder’s mass.', 'good'); vlSteps(); };
     const sq = $('wSquirt'); if (!sq) return;
-    const run = VL.run, add = dv => { if (VL.run !== run || s.filled || VL.s !== s) return end(); s.v = +Math.max(0, Math.min(10.4, s.v + dv)).toFixed(3); this.draw(s); if (s.v > 10) vlSay('Past the top line! Pour some out.', 'bad'); else vlSay(''); };
+    const run = VL.run, add = dv => { if (VL.run !== run || s.filled || VL.s !== s) return end(); const v0 = s.v; s.v = +Math.max(0, Math.min(10.4, s.v + dv)).toFixed(3); if (s.salt && dv === 0.04 && v0 < s.target && s.v > s.target) s.v = s.target; /* the last drop lands on the line */ this.draw(s); if (s.v > 10) vlSay('Past the top line! Pour some out.', 'bad'); else vlSay(''); };
     let timer = null; const end = () => { clearInterval(timer); timer = null; };
     sq.addEventListener('pointerdown', e => { e.preventDefault(); if (!timer) timer = setInterval(() => add(0.09), 60); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => sq.addEventListener(ev, end));
     sq.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') add(0.5); });
     $('wDrop').onclick = () => add(0.04); $('wOut').onclick = () => add(-0.35);
-    $('wDone').onclick = () => { if (s.v < 1) { vlSay('Add some water first.', 'bad'); return; } s.filled = true; vlScene(); vlSteps(); };
+    $('wDone').onclick = () => { if (s.v < 1) { vlSay(`Add some ${s.salt ? 'solution' : 'water'} first.`, 'bad'); return; } if (s.salt && s.v !== s.target) { vlSay(s.v > s.target ? 'Past the top line! Pour some out.' : 'Not on the line yet. Add drops until the bottom of the meniscus sits on it.', 'bad'); return; } s.filled = true; vlScene(); vlSteps(); };
   },
   async drop(s, what, where) {
     if (what === 'cyl' && where === 'balance') { s.onBal = true; vlScene(); await vlWeigh('vlBal', this.shown(s), 4); vlSay(s.fixed ? 'That’s the cylinder plus the liquid. Record every digit.' : 'That’s the mass of the empty cylinder. Press TARE to zero it.'); return true; }
@@ -4023,15 +4023,22 @@ const BENCH_WATER = {
 };
 VBENCH.push(BENCH_TITRATE, BENCH_MODEL, BENCH_WATER);
 /* ====================== Bench 8: salt solution density (Exp 9a) ====================== */
+// Concentration from y = 0.0435x + 0.9984. The density has 4 sig figs (3 decimal places) and a subtraction keeps the fewest decimal
+// places, so the difference sets the sig figs: 2, or 3 when it is 0.100 or more. `own` = rounded densities a student may carry on with; `read` = densities from a volume read slightly off.
+const saltSF = d => (d - 0.9984 >= 0.1 ? 3 : 2);
+const saltConc = (d, own, read, o) => { const X = y => (y - 0.9984) / 0.0435, sf = saltSF(d), r = y => Number(tie(X(y)).toPrecision(sf)), xs = [d, ...own].flatMap(y => [X(y), r(y)]).concat(read.map(X)), lo = Math.min(...xs), hi = Math.max(...xs); return num((lo + hi) / 2, Object.assign({ sf, unit: 'M', tol: (hi - lo) / 2 + 0.011, ans: fmtSF(X(d), sf).html }, o)); };
+const saltSol = d => `x = (${dpStr(d, 5)} − 0.9984) ÷ 0.0435 = ${dpStr(d - 0.9984, 5)} ÷ 0.0435 = <b>${sfHTML((d - 0.9984) / 0.0435, saltSF(d))} M</b>. The density is good to 3 decimal places, so the difference is too. That leaves ${saltSF(d)} sig figs.`;
 const BENCH_SALT = Object.assign({}, BENCH_WATER, {
   id: 'salt', labs: ['9a'], title: 'Salt Solution Density', blurb: 'Weigh an exact volume of NaCl solution, then use the standard curve.',
-  setup() { const x = rnd(0.40, 2.60, 2); return { target: pick([5.0, 6.0, 7.0, 8.0, 9.0]), tareM: rnd(24.0, 31.0, 4), v: 0, onBal: false, tared: false, filled: false, noise: rnd(-0.0003, 0.0003, 4), rho: +(0.0435 * x + 0.9984).toFixed(4), salt: true }; },
+  // Always 10.00 mL (4 sig figs): the density is then good to 3 decimal places, so the difference d − 0.9984 keeps at least 2 sig figs.
+  // Skip a difference near 0.0995 to 0.1000: rounding it would add a digit.
+  setup() { let x; do { x = rnd(0.40, 2.60, 2); } while (x > 2.26 && x < 2.32); return { target: 10, tareM: rnd(24.0, 31.0, 4), v: 0, onBal: false, tared: false, filled: false, noise: rnd(-0.0003, 0.0003, 4), rho: +(0.0435 * x + 0.9984).toFixed(4), salt: true }; },
   steps: [
     BENCH_WATER.steps[0],
-    Object.assign({}, BENCH_WATER.steps[1], { say: s => `Fill to about <b>${s.target.toFixed(2)} mL</b> of the NaCl solution, then read the volume.` }),
+    Object.assign({}, BENCH_WATER.steps[1], { say: s => `Fill to the <b>${s.target.toFixed(2)} mL</b> line (the top line) with the NaCl solution. Squirt to get close, then use single drops. Stop when the bottom of the meniscus sits on the line. Then read the volume.`, parts: s => [num(s.v, { dp: 2, unit: 'mL', tol: 0.004, label: 'Volume of solution' })] }),
     Object.assign({}, BENCH_WATER.steps[2], { title: 'Mass of the solution', say: 'The balance was tared, so it shows only the solution. Record every digit.' }),
     Object.assign({}, BENCH_WATER.steps[3], { title: 'Density of the solution' }),
-    { title: 'Concentration from the curve', say: 'Your class standard curve for NaCl solutions is below. Solve it for x (the concentration).', ref: () => '<div class="eqline">y = 0.0435x + 0.9984 &nbsp;&nbsp; (y = density in g/mL, x = concentration in mol/L)</div>', parts: s => { const xs = [s.dR, s.mR / s.VR, Number((s.mR / s.VR).toPrecision(4))].map(d => (d - 0.9984) / 0.0435), lo = Math.min(...xs), hi = Math.max(...xs); return [num((lo + hi) / 2, { sf: 3, unit: 'M', tol: (hi - lo) / 2 + 0.011, label: 'NaCl concentration', ans: fmtSF((s.mR / s.VR - 0.9984) / 0.0435, 3).html })]; }, sol: s => `Keep the extra digits of your density until the end: d = ${(s.mR / s.VR).toFixed(4)} g/mL. x = (y − 0.9984) ÷ 0.0435 = (${(s.mR / s.VR).toFixed(4)} − 0.9984) ÷ 0.0435 = <b>${sfHTML((s.mR / s.VR - 0.9984) / 0.0435, 3)} M</b>.` }
+    { title: 'Concentration from the curve', say: 'Your class standard curve for NaCl solutions is below. Solve it for x (the concentration).', ref: () => '<div class="eqline">y = 0.0435x + 0.9984 &nbsp;&nbsp; (y = density in g/mL, x = concentration in mol/L)</div>', parts: s => [saltConc(s.mR / s.VR, [s.dR, Number((s.mR / s.VR).toPrecision(4))], [], { label: 'NaCl concentration' })], sol: s => `Keep the extra digits of your density until the end: d = ${dpStr(s.mR / s.VR, 5)} g/mL. ${saltSol(s.mR / s.VR)}` }
   ]
 });
 VBENCH.push(BENCH_SALT);
@@ -4141,12 +4148,12 @@ const HANDS = {
       C: handQ('1a', 'Find the density of the metal by water displacement.', [livePart(() => (s.inCyl && s.onBal ? (() => { const sf = sfCount(V().toFixed(1)), r = x => Number(x.toPrecision(sf)), lo = Math.min(r(s.m / (V() + 0.2)), s.m / (V() + 0.2)), hi = Math.max(r(s.m / (V() - 0.2)), s.m / (V() - 0.2)); return num((lo + hi) / 2, { sf, unit: 'g/mL', tol: (hi - lo) / 2 + 1e-9, ans: fmtSF(s.m / V(), sf).html }); })() : null), { unit: 'g/mL' })], () => `${s.m.toFixed(4)} g ÷ ${V().toFixed(1)} mL = <b>${sfHTML(s.m / V(), sfCount(V().toFixed(1)))} g/mL</b>.`, 'calc') } };
   },
   '9a'() {
-    const b = BENCH_SALT, s = b.setup(); Object.assign(s, { v: offLine(5.2, 9.6, 2), filled: true, fixed: true });
+    const b = BENCH_SALT, s = b.setup(); Object.assign(s, { v: s.target, filled: true, fixed: true });
     const full = () => b.shown(s), m = () => full() - s.tareM, d = () => m() / s.v;
     return { lab: '9a', title: 'Solutions and Dilutions (hands-on)', hands: { bench: b, s, snap: () => `NaCl solution: ${s.v.toFixed(2)} mL · empty ${s.tareM.toFixed(4)} g · full ${s.onBal ? full().toFixed(4) + ' g' : 'not weighed'}` }, versions: {
       A: handQ('9a', 'Weigh the cylinder of NaCl solution. Use the empty mass on its label to find the <b>mass of the solution</b>.', [livePart(() => (s.onBal ? num(m(), { dp: 4, unit: 'g', tol: 0.00011 }) : null), { unit: 'g' })], () => `${full().toFixed(4)} − ${s.tareM.toFixed(4)} = <b>${m().toFixed(4)} g</b>.`, 'calc'),
       B: handQ('9a', 'Read the volume of the NaCl solution and find its mass (subtract the empty mass). Calculate its <b>density</b>.', [livePart(() => (s.onBal ? num(d(), { sf: sfCount(s.v.toFixed(2)), unit: 'g/mL', rel: 0.006 }) : null), { unit: 'g/mL' })], () => `${m().toFixed(4)} g ÷ ${s.v.toFixed(2)} mL = <b>${sfHTML(d(), sfCount(s.v.toFixed(2)))} g/mL</b>.`, 'calc'),
-      C: handQ('9a', 'Find the density of the NaCl solution, then use the standard curve <b>y = 0.0435x + 0.9984</b> to find its concentration (mol/L).', [livePart(() => { if (!s.onBal) return null; const mm = m(), xs = [s.v - 0.02, s.v, s.v + 0.02].flatMap(v => [mm / v, Number((mm / v).toPrecision(3)), Number((mm / v).toPrecision(4))]).map(dd => (dd - 0.9984) / 0.0435), lo = Math.min(...xs), hi = Math.max(...xs); return num((lo + hi) / 2, { sf: 3, unit: 'M', tol: (hi - lo) / 2 + 0.011, ans: fmtSF((d() - 0.9984) / 0.0435, 3).html }); }, { unit: 'M' })], () => `d = ${d().toFixed(4)} g/mL (keep the extra digits until the end) → x = (d − 0.9984) ÷ 0.0435 = <b>${sfHTML((d() - 0.9984) / 0.0435, 3)} M</b>.`, 'calc') } };
+      C: handQ('9a', 'Find the density of the NaCl solution, then use the standard curve <b>y = 0.0435x + 0.9984</b> to find its concentration (mol/L).', [livePart(() => { if (!s.onBal) return null; const mm = m(); return saltConc(d(), [Number(d().toPrecision(4))], [mm / (s.v - 0.02), mm / (s.v + 0.02)]); }, { unit: 'M' })], () => `d = ${dpStr(d(), 5)} g/mL (keep the extra digits until the end). ${saltSol(d())}`, 'calc') } };
   },
   '10a'() {
     const b = BENCH_MIX, s = b.setup(), keys = Object.keys(VR), all = [];
