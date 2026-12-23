@@ -2005,9 +2005,12 @@ const K9a = {
       parts: [num(M2, { sf: 4, unit: 'M', slip: x => Math.abs(x - M1 * V2 / V1) < M2 * 0.1 ? 'A dilution makes the solution weaker. Check which volume goes on top.' : '' })], hint: 'M₁V₁ = M₂V₂ (you need to know this one by heart).', solution: `M₂ = (${M1.toFixed(4)} M)(${V1}.00 mL) ÷ ${V2}.00 mL = <b>${sfHTML(M2, 4)} M</b>.`, video: 'dilution', skill: 'calc' };
   },
   curve() {
-    const m = 0.0435, b = 0.9984, x = rnd(0.25, 2.45, 4), y = +(m * x + b).toFixed(3), xc = (y - b) / m, pts = [[0, 0.9984], [0.25, 1.0101], [0.5, 1.0201], [1.0, 1.0405], [2.0, 1.0866], [2.5, 1.1077]];
+    // y (3 decimal places) limits the subtraction: a difference keeps the fewest decimal places, then the slope has 3 sig figs
+    const m = 0.0435, b = 0.9984, good = v => { const r = (v + 1e-9).toFixed(3), D = t => Math.floor(Math.log10(t) + 1e-9); return D(+r) === D(v) ? sfCount(r) : 0; }; // 0 when rounding adds a digit (0.0996 → 0.100): pick new numbers
+    let x, y; do { x = rnd(0.25, 2.45, 4); y = +(m * x + b).toFixed(3); } while (good(y - b) < 2);
+    const sf = Math.min(3, good(y - b)), xc = (y - b) / m, pts = [[0, 0.9984], [0.25, 1.0101], [0.5, 1.0201], [1.0, 1.0405], [2.0, 1.0866], [2.5, 1.1077]];
     return { tag: 'Standard curve (earlier manual)', prompt: `A student measured the density of their unknown as <b>${y.toFixed(3)} g/mL</b>. Use the standard curve and the equation of the line to find its concentration (mol/L).`, art: curveSVG(m, b, pts, y),
-      parts: [num(xc, { unit: 'M', rel: 0.012, ans: xc.toFixed(3) })], hint: 'Density is y. Solve y = 0.0435x + 0.9984 for x: x = (y − 0.9984) ÷ 0.0435.', solution: `x = (${y.toFixed(3)} − 0.9984) ÷ 0.0435 = <b>${xc.toFixed(3)} M</b>.`, video: 'part2_9a', skill: 'calc' };
+      parts: [num(xc, { sf, unit: 'M', rel: 0.012 })], hint: 'Density is y. Solve y = 0.0435x + 0.9984 for x: x = (y − 0.9984) ÷ 0.0435. The subtraction keeps the fewest decimal places, and that sets your sig figs.', solution: `x = (${y.toFixed(3)} − 0.9984) ÷ 0.0435 = ${(y - b).toFixed(4)} ÷ 0.0435 = <b>${sfHTML(xc, sf)} M</b>. The difference is good to 3 decimal places, like ${y.toFixed(3)}, which leaves ${sf} sig figs.`, video: 'part2_9a', skill: 'calc' };
   },
   massPct() {
     const g = rnd(2.5, 8, 4), w = rnd(45, 52, 4), pc = g / (g + w) * 100;
